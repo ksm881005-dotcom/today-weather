@@ -56,10 +56,11 @@ header{gap:8px}header>div:first-child{min-width:0;flex:1}header .toolbar{align-i
 .wx3d-particle {
   z-index:1;
   left:var(--x);
-  top:var(--y);
+  top:var(--rest-y);
   width:var(--size);
   height:var(--size);
-  transform:translateX(-50%);
+  opacity:var(--opacity);
+  transform:translateX(-50%) rotate(var(--tilt));
 }
 .wx3d-bolt {
   z-index:3;
@@ -81,7 +82,10 @@ header{gap:8px}header>div:first-child{min-width:0;flex:1}header .toolbar{align-i
   .wx3d-sun.wx3d-animated .wx3d-base {animation:wx3d-glow 5s ease-in-out infinite}
   .wx3d-fog.wx3d-animated .wx3d-base,.wx3d-animated .wx3d-mist {animation:wx3d-fog 7s ease-in-out infinite}
   .wx3d-animated .wx3d-mist {animation-delay:-3s}
-  .wx3d-animated .wx3d-particle {animation:wx3d-fall var(--duration) linear var(--delay) infinite}
+  .wx3d-animated .wx3d-particle {
+    top:var(--start-y);
+    animation:wx3d-fall var(--duration) linear var(--delay) infinite;
+  }
   .wx3d-snow.wx3d-animated .wx3d-particle {animation-name:wx3d-flurry}
   .wx3d-animated .wx3d-bolt {animation:wx3d-flash 8.7s ease-in-out infinite}
 }
@@ -97,16 +101,19 @@ header{gap:8px}header>div:first-child{min-width:0;flex:1}header .toolbar{align-i
   0%,100% {transform:translateX(-5%) scaleX(.94)}
   50% {transform:translateX(5%) scaleX(1.04)}
 }
+@media (prefers-reduced-motion:reduce) {
+  .wx3d-animated .wx3d-particle:nth-of-type(n+6) {display:none}
+}
 @keyframes wx3d-fall {
-  0% {transform:translate(-50%,-.28em);opacity:0}
-  26%,75% {opacity:1}
-  100% {transform:translate(calc(-50% + var(--drift)),.27em);opacity:0}
+  0% {transform:translateX(-50%) rotate(var(--tilt));opacity:0}
+  18%,73% {opacity:var(--opacity)}
+  90%,100% {transform:translate(calc(-50% + var(--drift)),var(--fall)) rotate(var(--tilt));opacity:0}
 }
 @keyframes wx3d-flurry {
-  0% {transform:translate(-50%,-.25em) rotate(0);opacity:0}
-  27% {transform:translate(-68%,-.07em) rotate(55deg);opacity:.95}
-  68% {transform:translate(-32%,.14em) rotate(137deg);opacity:.95}
-  100% {transform:translate(calc(-50% + var(--drift)),.30em) rotate(180deg);opacity:0}
+  0% {transform:translateX(-50%) rotate(var(--tilt));opacity:0}
+  29% {transform:translate(calc(-50% + var(--sway)),calc(var(--fall) * .32)) rotate(calc(var(--tilt) + var(--spin) * .32));opacity:var(--opacity)}
+  66% {transform:translate(calc(-50% + var(--drift) * .6 - var(--sway) * .6),calc(var(--fall) * .72)) rotate(calc(var(--tilt) + var(--spin) * .72));opacity:var(--opacity)}
+  94%,100% {transform:translate(calc(-50% + var(--drift)),var(--fall)) rotate(calc(var(--tilt) + var(--spin)));opacity:0}
 }
 @keyframes wx3d-flash {
   0%,19%,23%,63%,67%,100% {opacity:.68}
@@ -130,6 +137,58 @@ function desc(code){return weatherLabels[weatherKind(code)]||'날씨 미확인'}
 function weatherLayer(asset,layer=asset,style=''){
   return '<img class="wx3d-'+layer+'" src="assets/weather/'+asset+'.webp" alt="" draggable="false"'+style+'>';
 }
+const compactRain=[
+  {x:33,y:57,size:23,opacity:.98,tilt:-12},
+  {x:70,y:65,size:13,opacity:.8,tilt:-7},
+  {x:48,y:78,size:9,opacity:.66,tilt:5},
+  {x:58,y:50,size:16,opacity:.9,tilt:-9}
+];
+const compactSnow=[
+  {x:60,y:59,size:25,opacity:1,tilt:17},
+  {x:26,y:68,size:14,opacity:.83,tilt:-25},
+  {x:78,y:79,size:9,opacity:.73,tilt:39},
+  {x:43,y:80,size:17,opacity:.9,tilt:-3}
+];
+function precipitationLayers(kind,tier,wind,animated){
+  const snowy=kind==='snow';
+  const compact=snowy?compactSnow:compactRain;
+  const count=animated?(snowy?[5,8,12]:[4,7,11])[tier]:kind==='storm'?2:3;
+  const breeze=Number.isFinite(wind)?Math.min(14,Math.max(0,wind)*.45):4;
+  const windSide=Math.random()<.5?-1:1;
+  const random=(min,max)=>min+(max-min)*Math.random();
+  return Array.from({length:count},(_,i)=>{
+    const resting=compact[i];
+    const size=animated?
+      (i===0?7:i===1?(snowy?24:22):random(snowy?8:7,snowy?22:19)):
+      resting.size;
+    const x=animated?20+(i%4)*16+random(0,12):resting.x;
+    const y=animated?(resting?.y??random(52,78)):resting.y;
+    const opacity=animated?random(.54,.96):resting.opacity;
+    const tilt=animated?(snowy?random(-50,55):(-breeze+random(-3,5))*windSide):resting.tilt;
+    const css={
+      '--x':x+'%', '--rest-y':y+'%', '--size':size+'%',
+      '--opacity':opacity, '--tilt':tilt+'deg'
+    };
+    if(animated){
+      const start=random(31,52);
+      const end=Math.min(100-size,random(80,96));
+      const duration=snowy?random(2.8,5.6)-tier*.19:random(1.18,2.65)-size*.019-tier*.13;
+      const drift=(snowy?breeze*.7+random(-8,11):breeze+random(-2,6))*windSide;
+      // Translation percentages are relative to the particle, so scale by its size in the icon.
+      css['--start-y']=start+'%';
+      css['--fall']=(end-start)/size*100+'%';
+      css['--drift']=drift/size*100+'%';
+      css['--duration']=duration+'s';
+      css['--delay']=-duration*random(0,1)+'s';
+      if(snowy){
+        css['--sway']=random(4,13)*(Math.random()<.5?-1:1)/size*100+'%';
+        css['--spin']=random(55,180)*(Math.random()<.5?-1:1)+'deg';
+      }
+    }
+    const style=Object.entries(css).map(([name,value])=>name+':'+value).join(';');
+    return weatherLayer(snowy?'flake':'drop','particle',' style="'+style+'"');
+  }).join('');
+}
 function icon(code,precipitation,wind,animated=false){
   const kind=weatherKind(code);
   if(!kind)return '—';
@@ -137,22 +196,10 @@ function icon(code,precipitation,wind,animated=false){
   const moving=animated?' wx3d-animated':'';
   let layers=main;
   if(kind==='rain'||kind==='snow'||kind==='storm'){
-    const snowy=kind==='snow';
     const rate=Number.isFinite(precipitation)?precipitation:0;
     const heavy=[55,57,65,67,75,82,86,96,99].includes(code);
     const tier=rate>=5||heavy?2:rate>=1?1:0;
-    const amount=animated?(snowy?[5,8,12]:[4,7,11])[tier]:(kind==='storm'?2:3);
-    const breeze=Number.isFinite(wind)?Math.min(.16,Math.max(0,wind)*.009):.04;
-    const particle=snowy?'flake':'drop';
-    for(let i=0;i<amount;i++){
-      const x=animated?24+((i*.618+.13)%1)*58:amount===2?[27,72][i]:[25,49,74][i];
-      const y=animated?53+(i%4)*4:57+(i===1?11:1);
-      const size=snowy?19+(i%3)*4:18+(i%3)*2;
-      const duration=(snowy?2.9:1.5)+(i%4)*.19-tier*.13;
-      const delay=-((i*.618+.15)%1)*duration;
-      const style=' style="--x:'+x.toFixed(1)+'%;--y:'+y+'%;--size:'+size+'%;--duration:'+duration.toFixed(2)+'s;--delay:'+delay.toFixed(2)+'s;--drift:'+breeze.toFixed(2)+'em"';
-      layers+=weatherLayer(particle,'particle',style);
-    }
+    layers+=precipitationLayers(kind,tier,wind,animated);
     if(kind==='storm')layers+=weatherLayer('bolt');
   }
   if(kind==='fog'&&animated)layers+=weatherLayer('mist');

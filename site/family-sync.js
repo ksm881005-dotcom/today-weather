@@ -48,12 +48,18 @@
   }
 
   const panel = $('shared-calendar-panel');
+  const accountContent = $('family-account-content');
+  const accountButton = $('header-account');
   const signIn = $('shared-calendar-sign-in');
   const emailOptions = $('shared-calendar-email-options');
   const retrySession = $('shared-calendar-enable');
   const open = $('shared-calendar-open');
   const signOut = $('shared-calendar-sign-out');
   const status = $('shared-calendar-status');
+  const calendarStatus = $('calendar-sync-status');
+  const calendarOpen = $('calendar-open-shared');
+  const calendarRefresh = $('calendar-refresh-shared');
+  const calendarClose = $('shared-calendar-close');
   const google = $('shared-calendar-google');
   const inviteForm = $('shared-calendar-invite-form');
   const inviteResult = $('shared-calendar-invite-result');
@@ -65,8 +71,10 @@
   let inviteToken = null;
   let authListenerStarted = false;
   let familyId = null;
+  let memberFamilyId = null;
   let viewVersion = 0;
   let sessionUser = null;
+  let sessionEmail = '';
   let busy = false;
   let revisionConflict = false;
 
@@ -74,7 +82,16 @@
     google.hidden = Boolean(sessionUser) && !inviteToken;
     $('shared-calendar-google-label').textContent = inviteToken ? '초대받은 Google 계정으로 참여' : 'Google로 로그인';
     $('shared-calendar-dismiss-invite').hidden = !inviteToken;
-    inviteForm.hidden = !familyId || Boolean(inviteToken);
+    inviteForm.hidden = !memberFamilyId || Boolean(inviteToken);
+    if (inviteForm.hidden) {
+      inviteResult.hidden = true;
+      $('shared-calendar-invite-url').value = '';
+    }
+    open.hidden = !memberFamilyId;
+    calendarOpen.hidden = !memberFamilyId || Boolean(familyId);
+    calendarRefresh.hidden = !familyId;
+    calendarClose.hidden = !familyId;
+    $('shared-calendar-switch').hidden = !memberFamilyId && !familyId && !calendarStatus.textContent;
   }
 
   function applyView(id, items) {
@@ -85,54 +102,65 @@
     $('family-calendar-title').textContent = id ? '공유 가족 일정' : '우리 가족 일정';
     $('cal-local-import').hidden = Boolean(id);
     $('cal-local-notice').hidden = Boolean(id);
-    $('family-shared-active').hidden = !id;
-    $('shared-calendar-switch').hidden = !id;
-    open.textContent = id ? '공유 일정 새로고침' : '공유 일정 열기';
-    inviteResult.hidden = true;
-    $('shared-calendar-invite-url').value = '';
     updateInviteControls();
   }
 
-  async function useClient(action) {
+  async function useClient(action, feedback = status) {
     if (busy) return;
     busy = true;
-    panel.inert = true;
+    accountContent.inert = true;
     try {
       const client = await getClient();
       await action(client);
     } catch (error) {
-      status.textContent = '공유 일정에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.';
+      feedback.textContent = '공유 일정에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.';
+      updateInviteControls();
     } finally {
-      panel.inert = false;
+      accountContent.inert = false;
       busy = false;
     }
   }
 
-  function showSession(userId) {
-    if (userId !== sessionUser && familyId) {
-      if ($('family-edit-dialog').open) $('family-edit-dialog').close();
-      applyView(null);
+  function showSession(userId, email = '') {
+    if (userId !== sessionUser) {
+      memberFamilyId = null;
+      calendarStatus.textContent = '';
+      if (familyId) {
+        if ($('family-edit-dialog').open) $('family-edit-dialog').close();
+        applyView(null);
+      }
     }
     sessionUser = userId;
+    sessionEmail = email;
+    $('family-account-email').textContent = email;
+    $('family-account-email').hidden = !email;
     emailOptions.hidden = Boolean(userId || inviteToken);
     if (emailOptions.hidden) emailOptions.open = false;
     signOut.hidden = !userId;
-    open.hidden = !userId;
     updateInviteControls();
   }
 
-  async function loadShared(client) {
+  async function lookupFamily(client, feedback = status) {
     const user = sessionUser;
-    const version = viewVersion;
+    if (!user) return null;
     const {data: calendars, error} = await client.from('family_calendars').select('id').limit(2);
     if (error) throw error;
-    if (!user || user !== sessionUser || version !== viewVersion) return;
-    if (calendars.length !== 1) {
-      applyView(null);
-      status.textContent = calendars.length ? '계정에 여러 가족 달력이 연결되어 있습니다.' : '이 계정은 아직 가족으로 등록되지 않았습니다.';
-      return;
+    if (user !== sessionUser) return null;
+    memberFamilyId = calendars.length === 1 ? calendars[0].id : null;
+    if (familyId && familyId !== memberFamilyId) applyView(null);
+    updateInviteControls();
+    if (!memberFamilyId) {
+      feedback.textContent = calendars.length ? '계정에 여러 가족 달력이 연결되어 있습니다.' : '이 계정은 아직 가족으로 등록되지 않았습니다.';
+      updateInviteControls();
     }
-    const id = calendars[0].id;
+    return memberFamilyId;
+  }
+
+  async function loadShared(client, feedback) {
+    const user = sessionUser;
+    const version = viewVersion;
+    const id = await lookupFamily(client, feedback);
+    if (!id || user !== sessionUser || version !== viewVersion) return false;
     const items = [];
     let afterId;
     for (;;) {
@@ -146,28 +174,34 @@
       if (rows.length < 500) break;
       afterId = rows.at(-1).id;
     }
-    if (user !== sessionUser || version !== viewVersion) return;
+    if (user !== sessionUser || version !== viewVersion) return false;
+    calendarStatus.textContent = '';
     applyView(id, items);
-    status.textContent = '가족에게 공유되는 일정입니다.';
+    return true;
   }
 
   async function initializeSession(client) {
     const {data: {session}, error} = await client.auth.getSession();
     if (error) throw error;
     retrySession.hidden = true;
-    showSession(session?.user.id ?? null);
+    showSession(session?.user.id ?? null, session?.user.email);
     if (!authListenerStarted) {
       authListenerStarted = true;
-      client.auth.onAuthStateChange((_event, next) => showSession(next?.user.id ?? null));
+      client.auth.onAuthStateChange((_event, next) => showSession(next?.user.id ?? null, next?.user.email));
     }
   }
 
-  retrySession.onclick = () => useClient(initializeSession);
-  panel.addEventListener('toggle', () => {
-    if (!panel.open || authListenerStarted || busy) return;
+  async function loadAccount(client) {
+    await initializeSession(client);
+    if (sessionUser && await lookupFamily(client)) status.textContent = '';
+  }
+
+  retrySession.onclick = () => useClient(loadAccount);
+  accountButton.onclick = () => {
+    panel.showModal();
     retrySession.hidden = false;
-    void useClient(initializeSession);
-  });
+    void useClient(loadAccount);
+  };
   google.onclick = () => useClient(async client => {
     if (inviteToken) sessionStorage.setItem(inviteStorageKey, inviteToken);
     else sessionStorage.removeItem(inviteStorageKey);
@@ -181,7 +215,7 @@
   function clearInvite() {
     inviteToken = null;
     sessionStorage.removeItem(inviteStorageKey);
-    showSession(sessionUser);
+    showSession(sessionUser, sessionEmail);
   }
 
   async function acceptInvite(client) {
@@ -193,8 +227,7 @@
       return;
     }
     clearInvite();
-    await loadShared(client);
-    if (familyId) status.textContent = '가족 달력에 참여했습니다.';
+    if (await lookupFamily(client)) status.textContent = '가족 달력에 참여했습니다.';
   }
 
   $('shared-calendar-dismiss-invite').onclick = () => {
@@ -204,10 +237,10 @@
 
   inviteForm.onsubmit = event => {
     event.preventDefault();
-    if (!familyId) return;
+    if (!memberFamilyId) return;
     void useClient(async client => {
       const {data: token, error} = await client.rpc('create_family_calendar_invite', {
-        p_family_id: familyId,
+        p_family_id: memberFamilyId,
         p_email: $('shared-calendar-invite-email').value.trim()
       });
       if (error) throw error;
@@ -240,17 +273,24 @@
         status.textContent = '이메일과 비밀번호를 확인해 주세요.';
         return;
       }
-      showSession(data.user.id);
-      await loadShared(client);
+      showSession(data.user.id, data.user.email);
+      if (await lookupFamily(client)) status.textContent = '';
     });
   };
-  open.onclick = () => useClient(loadShared);
+  open.onclick = () => useClient(async client => {
+    if (await loadShared(client, status) && panel.open) {
+      panel.close();
+      openCalendar();
+    }
+  });
+  calendarOpen.onclick = calendarRefresh.onclick = () => useClient(
+    client => loadShared(client, calendarStatus), calendarStatus
+  );
   function showDeviceCalendar() {
+    calendarStatus.textContent = '';
     applyView(null);
-    status.textContent = '이 기기에 저장한 일정을 표시합니다.';
   }
-  $('shared-calendar-close').onclick = showDeviceCalendar;
-  $('home-device-calendar').onclick = showDeviceCalendar;
+  calendarClose.onclick = showDeviceCalendar;
   signOut.onclick = () => useClient(async client => {
     const {error} = await client.auth.signOut({scope: 'local'});
     if (error) throw error;
@@ -291,7 +331,7 @@
       return eventFromRow(row);
     }
   };
-  panel.hidden = false;
+  accountButton.hidden = false;
   $('calendar-preview-notice').hidden = !location.hostname.endsWith('.oneuleottae.pages.dev');
 
   const pendingInvite = incomingInvite || sessionStorage.getItem(inviteStorageKey);
@@ -303,15 +343,16 @@
     for (const key of ['code', 'error', 'error_code', 'error_description']) landing.searchParams.delete(key);
     if (incomingInvite) landing.hash = '';
     history.replaceState(history.state, '', landing);
-    openCalendar();
-    panel.open = true;
+    panel.showModal();
     retrySession.hidden = false;
     void useClient(async client => {
       const exchange = authCode && await client.auth.exchangeCodeForSession(authCode);
       await initializeSession(client);
       if (authFailed || (authCode && !exchange?.data?.session)) status.textContent = 'Google 로그인을 완료하지 못했습니다. 다시 시도해 주세요.';
       else if (exchange && inviteToken) await acceptInvite(client);
-      else if (exchange) await loadShared(client);
+      else if (exchange) {
+        if (await lookupFamily(client)) status.textContent = '';
+      }
       else if (inviteToken) status.textContent = '초대받은 이메일의 Google 계정으로 로그인해 주세요.';
       else status.textContent = '초대 링크를 확인해 주세요.';
     });

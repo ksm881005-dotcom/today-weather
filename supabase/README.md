@@ -4,7 +4,7 @@
 
 ## 시험 프로젝트 연결
 
-1. Supabase SQL Editor에서 마이그레이션을 실행한다. 앱의 `site/index.html` 하단 `family-sync.js` 태그에 프로젝트 URL과 `data-publishable-key`를 지정한다. 앱에는 Supabase의 `sb_publishable_` 키를 사용한다. 키를 지정하면 가족 일정 화면에 **가족 일정 공유**가 표시된다.
+1. Supabase SQL Editor에서 마이그레이션을 실행한다. 앱의 `site/index.html` 하단 `family-sync.js` 태그에 프로젝트 URL과 `data-publishable-key`를 지정한다. 앱에는 Supabase의 `sb_publishable_` 키를 사용한다. 키를 지정하면 홈 화면 오른쪽 위에 **계정** 버튼이 표시된다.
 2. Supabase **Authentication → Users**에서 이메일과 비밀번호를 가진 시험 계정을 추가하고 이메일이 확인된 상태로 설정한다. 프로젝트 관리자 권한으로 `family_calendars`에 빈 달력을 만들고 시험 계정 두 명의 `auth.users.id`를 `family_calendar_members`에 등록한다. 미등록 시험 계정도 따로 준비한다.
 3. 로그인한 시험 계정으로 읽기, 등록·수정·삭제, 권한 회수를 확인한다. 두 기기에서 각각 다른 일정을 저장하고 같은 일정을 저장하는 경우도 확인한다. 다른 기기의 변경은 **공유 일정 새로고침**을 눌러 가져온다. 시험 화면에서 공유 일정과 기기 일정을 명시적으로 전환한다.
 4. iPhone에서 로그인과 기기 간 일정 갱신을 확인한 후 기존 기기 일정을 공유 캘린더로 가져오는 절차를 검증한다. 가져오기 전에 기존 백업을 보관한다.
@@ -14,7 +14,7 @@
 1. 기존 일정 마이그레이션을 적용한 프로젝트에서 `migrations/20261210143000_family_calendar_invites.sql`만 추가 적용한다.
 2. Google Auth Platform에서 **Web application** OAuth 클라이언트를 만든다. **Authorized redirect URIs**에는 Supabase Google 제공자 설정에 표시되는 콜백 URL(형식 `https://<project-ref>.supabase.co/auth/v1/callback`)을 등록한다.
 3. Supabase **Authentication → Sign In / Providers → Google**에 클라이언트 ID와 비밀값을 등록한다. **URL Configuration**의 **Redirect URLs**에는 `https://supabase-family-calendar.oneuleottae.pages.dev/`를 추가한다. 공개 앱 출시 시 `https://oneuleottae.pages.dev/`도 등록한다. Google 동의 화면이 테스트 모드라면 시험할 Google 계정을 테스트 사용자에 추가한다.
-4. 기존 가족 구성원이 시험판의 **가족 일정 공유**에서 공유 달력을 열고, 받을 사람의 Google 이메일을 입력해 초대 링크를 복사한다. 받은 사람은 Safari에서 링크를 열고 해당 Google 계정을 선택한다. 참여 후 두 계정으로 가상 일정이 보이는지 확인한다.
+4. 기존 가족 구성원이 시험판의 **계정**을 열고, 받을 사람의 Google 이메일을 입력해 초대 링크를 복사한다. 받은 사람은 Safari에서 링크를 열고 해당 Google 계정을 선택한다. 참여 후 **공유 일정 열기**를 눌러 두 계정에서 가상 일정이 보이는지 확인한다.
 
 같은 이메일의 새 링크를 만들면 이전 링크가 무효가 된다. 링크는 3일 동안 한 번 사용할 수 있으며, 서버는 링크 원문 대신 해시를 저장한다. 초대한 사람의 가족 권한을 거두면 그 사람이 발급한 링크도 삭제된다. 기존 가족 구성원은 계속 기존 계정으로 로그인할 수 있다.
 

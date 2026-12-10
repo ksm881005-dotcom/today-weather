@@ -49,6 +49,8 @@
 
   const panel = $('shared-calendar-panel');
   const signIn = $('shared-calendar-sign-in');
+  const emailOptions = $('shared-calendar-email-options');
+  const retrySession = $('shared-calendar-enable');
   const open = $('shared-calendar-open');
   const signOut = $('shared-calendar-sign-out');
   const status = $('shared-calendar-status');
@@ -70,7 +72,7 @@
 
   function updateInviteControls() {
     google.hidden = Boolean(sessionUser) && !inviteToken;
-    google.textContent = inviteToken ? '초대받은 Google 계정으로 참여' : 'Google로 로그인';
+    $('shared-calendar-google-label').textContent = inviteToken ? '초대받은 Google 계정으로 참여' : 'Google로 로그인';
     $('shared-calendar-dismiss-invite').hidden = !inviteToken;
     inviteForm.hidden = !familyId || Boolean(inviteToken);
   }
@@ -112,7 +114,8 @@
       applyView(null);
     }
     sessionUser = userId;
-    signIn.hidden = Boolean(userId || inviteToken);
+    emailOptions.hidden = Boolean(userId || inviteToken);
+    if (emailOptions.hidden) emailOptions.open = false;
     signOut.hidden = !userId;
     open.hidden = !userId;
     updateInviteControls();
@@ -151,7 +154,7 @@
   async function initializeSession(client) {
     const {data: {session}, error} = await client.auth.getSession();
     if (error) throw error;
-    $('shared-calendar-enable').hidden = true;
+    retrySession.hidden = true;
     showSession(session?.user.id ?? null);
     if (!authListenerStarted) {
       authListenerStarted = true;
@@ -159,7 +162,12 @@
     }
   }
 
-  $('shared-calendar-enable').onclick = () => useClient(initializeSession);
+  retrySession.onclick = () => useClient(initializeSession);
+  panel.addEventListener('toggle', () => {
+    if (!panel.open || authListenerStarted || busy) return;
+    retrySession.hidden = false;
+    void useClient(initializeSession);
+  });
   google.onclick = () => useClient(async client => {
     if (inviteToken) sessionStorage.setItem(inviteStorageKey, inviteToken);
     else sessionStorage.removeItem(inviteStorageKey);
@@ -297,6 +305,7 @@
     history.replaceState(history.state, '', landing);
     openCalendar();
     panel.open = true;
+    retrySession.hidden = false;
     void useClient(async client => {
       const exchange = authCode && await client.auth.exchangeCodeForSession(authCode);
       await initializeSession(client);

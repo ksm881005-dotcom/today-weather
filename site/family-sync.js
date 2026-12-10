@@ -50,7 +50,6 @@
   const panel = $('shared-calendar-panel');
   const signIn = $('shared-calendar-sign-in');
   const open = $('shared-calendar-open');
-  const close = $('shared-calendar-close');
   const signOut = $('shared-calendar-sign-out');
   const status = $('shared-calendar-status');
   const google = $('shared-calendar-google');
@@ -85,7 +84,7 @@
     $('cal-local-import').hidden = Boolean(id);
     $('cal-local-notice').hidden = Boolean(id);
     $('family-shared-active').hidden = !id;
-    close.hidden = !id;
+    $('shared-calendar-switch').hidden = !id;
     open.textContent = id ? '공유 일정 새로고침' : '공유 일정 열기';
     inviteResult.hidden = true;
     $('shared-calendar-invite-url').value = '';
@@ -121,9 +120,10 @@
 
   async function loadShared(client) {
     const user = sessionUser;
+    const version = viewVersion;
     const {data: calendars, error} = await client.from('family_calendars').select('id').limit(2);
     if (error) throw error;
-    if (!user || user !== sessionUser) return;
+    if (!user || user !== sessionUser || version !== viewVersion) return;
     if (calendars.length !== 1) {
       applyView(null);
       status.textContent = calendars.length ? '계정에 여러 가족 달력이 연결되어 있습니다.' : '이 계정은 아직 가족으로 등록되지 않았습니다.';
@@ -143,7 +143,7 @@
       if (rows.length < 500) break;
       afterId = rows.at(-1).id;
     }
-    if (user !== sessionUser) return;
+    if (user !== sessionUser || version !== viewVersion) return;
     applyView(id, items);
     status.textContent = '가족에게 공유되는 일정입니다.';
   }
@@ -237,10 +237,12 @@
     });
   };
   open.onclick = () => useClient(loadShared);
-  close.onclick = () => {
+  function showDeviceCalendar() {
     applyView(null);
     status.textContent = '이 기기에 저장한 일정을 표시합니다.';
-  };
+  }
+  $('shared-calendar-close').onclick = showDeviceCalendar;
+  $('home-device-calendar').onclick = showDeviceCalendar;
   signOut.onclick = () => useClient(async client => {
     const {error} = await client.auth.signOut({scope: 'local'});
     if (error) throw error;
@@ -282,6 +284,7 @@
     }
   };
   panel.hidden = false;
+  $('calendar-preview-notice').hidden = !location.hostname.endsWith('.oneuleottae.pages.dev');
 
   const pendingInvite = incomingInvite || sessionStorage.getItem(inviteStorageKey);
   if (incomingInvite || authCallback || pendingInvite) {

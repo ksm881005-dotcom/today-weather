@@ -120,9 +120,17 @@ header{gap:8px}header>div:first-child{min-width:0;flex:1}header .toolbar{align-i
   20%,22%,66% {opacity:1;filter:drop-shadow(0 0 5px #ffd774)}
 }
 .fl-history-row>div{display:flex;gap:4px}.fl-history-row>div button{padding:7px 9px}
-#shared-calendar-panel .google-sign-in:not([hidden]){display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 16px;border:1px solid #dadce0;border-radius:8px;background:#fff;color:#1f1f1f;font-weight:600}
-#shared-calendar-panel .google-sign-in img{width:22px;height:22px;flex:none}
-#shared-calendar-email-options{margin-block:8px}
+.account-login-methods{display:grid;gap:8px}
+#shared-calendar-panel .family-dialog-head{margin-bottom:12px}
+.account-login-methods .account-login-method:not([hidden]){display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;padding:8px 16px;border:1px solid #dadce0;border-radius:8px;background:#fff;color:#1f1f1f;font-weight:600}
+.account-login-method img,.account-login-method svg{width:22px;height:22px;flex:none}
+.account-login-method:focus-visible{outline:2px solid #6495c7;outline-offset:2px}
+.account-actions{display:flex;flex-wrap:wrap;gap:8px}
+#family-email-sign-in{width:min(390px,calc(100% - 28px))}
+#shared-calendar-sign-in{display:grid;gap:12px;margin-top:12px}
+#shared-calendar-sign-in input{width:100%;min-width:0;font-size:16px}
+#family-email-status{margin:0}
+#family-email-status:empty,#shared-calendar-status:empty{display:none}
 
 .settings-menu{display:grid;margin:12px 0 18px;overflow:hidden;border:1px solid #91a7bc55;border-radius:16px;background:#f7fafd}
 .settings-menu .settings-menu-row{display:grid;grid-template-columns:36px minmax(0,1fr) 20px;gap:11px;align-items:center;min-height:62px;width:100%;padding:10px 13px;border:0;border-radius:0;text-align:left;background:transparent;color:inherit;font-size:15px;font-weight:650}
@@ -210,24 +218,22 @@ header{gap:8px}header>div:first-child{min-width:0;flex:1}header .toolbar{align-i
   </div>
   <div id="family-account-content">
     <p id="family-account-email" class="muted" hidden></p>
-    <div class="calendar-import">
-      <button type="button" id="shared-calendar-enable" hidden>가족 계정 연결 다시 시도</button>
-      <button type="button" id="shared-calendar-google" class="google-sign-in" hidden>
+    <div class="account-login-methods">
+      <button type="button" id="shared-calendar-google" class="account-login-method" hidden>
         <img src="assets/app/google-g.png" width="22" height="22" alt="">
         <span id="shared-calendar-google-label">Google로 로그인</span>
       </button>
+      <button type="button" id="shared-calendar-email-open" class="account-login-method" aria-haspopup="dialog" aria-controls="family-email-sign-in" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>
+        <span>이메일로 로그인</span>
+      </button>
+    </div>
+    <div class="account-actions">
+      <button type="button" id="shared-calendar-enable" hidden>가족 계정 연결 다시 시도</button>
       <button type="button" id="shared-calendar-dismiss-invite" hidden>초대 닫기</button>
       <button type="button" id="shared-calendar-open" hidden>공유 일정 열기</button>
       <button type="button" id="shared-calendar-sign-out" hidden>로그아웃</button>
     </div>
-    <details id="shared-calendar-email-options" hidden>
-      <summary>이메일로 로그인</summary>
-      <form id="shared-calendar-sign-in">
-        <label>이메일<input id="shared-calendar-email" type="email" autocomplete="username" required></label>
-        <label>비밀번호<input id="shared-calendar-password" type="password" autocomplete="current-password" required></label>
-        <button type="submit" class="primary">로그인</button>
-      </form>
-    </details>
     <form id="shared-calendar-invite-form" hidden>
       <label>초대할 Google 이메일<input id="shared-calendar-invite-email" type="email" maxlength="254" required></label>
       <button type="submit">초대 링크 만들기</button>
@@ -238,6 +244,18 @@ header{gap:8px}header>div:first-child{min-width:0;flex:1}header .toolbar{align-i
     </div>
     <p id="shared-calendar-status" class="muted" role="status"></p>
   </div>
+</dialog>
+<dialog id="family-email-sign-in" class="family-dialog settings-subpage" aria-labelledby="family-email-title">
+  <div class="family-dialog-head">
+    <h2 id="family-email-title">이메일로 로그인</h2>
+    <button type="button" data-cal-close="family-email-sign-in" aria-label="닫기">✕</button>
+  </div>
+  <form id="shared-calendar-sign-in">
+    <label>이메일<input id="shared-calendar-email" type="email" autocomplete="username" required autofocus></label>
+    <label>비밀번호<input id="shared-calendar-password" type="password" autocomplete="current-password" required></label>
+    <p id="family-email-status" class="muted" role="alert"></p>
+    <button type="submit" class="primary">로그인</button>
+  </form>
 </dialog><dialog id="family-calendar-dialog" class="family-dialog" aria-labelledby="family-calendar-title"><div class="family-dialog-head"><h2 id="family-calendar-title">우리 가족 일정</h2><button type="button" data-cal-close="family-calendar-dialog" aria-label="닫기">✕</button></div><nav class="family-tabs calendar-tabs" aria-label="일정 관리"><button type="button" data-calendar-tab="special" aria-selected="true">가족 일정</button><button type="button" data-calendar-tab="routine" aria-selected="false">고정 스케줄</button><button type="button" data-calendar-tab="exception" aria-selected="false">휴무·외출</button></nav><div id="cal-special">
   <p id="calendar-preview-notice" class="muted" hidden>시험판은 주소가 달라 기존 기기 일정이 표시되지 않을 수 있습니다. 기존 일정은 평소 쓰던 홈 화면 앱에서 확인해 주세요.</p>
   <div id="shared-calendar-switch" class="calendar-import" hidden>
@@ -852,4 +870,4 @@ $('backup-export').onclick=()=>{
 };
 $('backup-import').onclick=()=>$('backup-file').click();
 $('backup-file').onchange=async e=>{let file=e.target.files?.[0];if(!file)return;try{if(file.size>4000000)throw Error('백업 파일 크기 초과');let b=JSON.parse(await file.text());if(b?.format!=='today-weather-backup'||b.version!==1||!b.data||typeof b.data!=='object'||Array.isArray(b.data))throw Error('지원하지 않는 백업 형식');const isLegacyMarker=([key,value])=>typeof value==='boolean'&&/^tw-(?:dance-migrated|family-seed|birthdays-seed|birthday-|night-work|nail)-?/.test(key);let entries=Object.entries(b.data).filter(entry=>!isLegacyMarker(entry));if(!entries.length||entries.some(([k,v])=>!backupKeys.includes(k)||!validBackup(k,v)))throw Error('백업 데이터 형식이 올바르지 않습니다');if(!confirm('백업에 포함된 항목을 현재 기기 데이터에 덮어씁니다. 먼저 현재 데이터를 백업했는지 확인하세요. 복원할까요?'))return;let previous=entries.map(([k])=>[k,localStorage.getItem(k)]);try{for(const [k,v] of entries)localStorage.setItem(k,JSON.stringify(mergeLegacyBackup(k,v)))}catch(err){for(const [k,v] of previous){try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}}throw Error('복원 저장 실패 · 기존 백업을 보관하세요')}$('backup-status').textContent='복원 완료 · 앱을 다시 불러옵니다';location.reload()}catch(err){$('backup-status').textContent=err.message||'복원 실패'}finally{e.target.value=''}};
-</script><script src="family-sync.js?v=3" data-project-url="https://vctfropcinblvbxbmdsc.supabase.co" data-publishable-key="sb_publishable_ylBVL2MkEddCgQxUlkTeLA_EZZFSqv0"></script></body></html>
+</script><script src="family-sync.js?v=4" data-project-url="https://vctfropcinblvbxbmdsc.supabase.co" data-publishable-key="sb_publishable_ylBVL2MkEddCgQxUlkTeLA_EZZFSqv0"></script></body></html>

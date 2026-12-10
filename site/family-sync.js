@@ -51,7 +51,10 @@
   const accountContent = $('family-account-content');
   const accountButton = $('header-account');
   const signIn = $('shared-calendar-sign-in');
-  const emailOptions = $('shared-calendar-email-options');
+  const emailButton = $('shared-calendar-email-open');
+  const emailDialog = $('family-email-sign-in');
+  const emailStatus = $('family-email-status');
+  const passwordInput = $('shared-calendar-password');
   const retrySession = $('shared-calendar-enable');
   const open = $('shared-calendar-open');
   const signOut = $('shared-calendar-sign-out');
@@ -109,6 +112,7 @@
     if (busy) return;
     busy = true;
     accountContent.inert = true;
+    signIn.inert = true;
     try {
       const client = await getClient();
       await action(client);
@@ -117,6 +121,7 @@
       updateInviteControls();
     } finally {
       accountContent.inert = false;
+      signIn.inert = false;
       busy = false;
     }
   }
@@ -134,8 +139,8 @@
     sessionEmail = email;
     $('family-account-email').textContent = email;
     $('family-account-email').hidden = !email;
-    emailOptions.hidden = Boolean(userId || inviteToken);
-    if (emailOptions.hidden) emailOptions.open = false;
+    emailButton.hidden = Boolean(userId || inviteToken);
+    if (!busy && emailButton.hidden && emailDialog.open) emailDialog.close();
     signOut.hidden = !userId;
     updateInviteControls();
   }
@@ -261,21 +266,35 @@
       status.textContent = '선택한 주소를 복사해 주세요.';
     }
   };
+  emailButton.onclick = () => {
+    emailStatus.textContent = '';
+    emailDialog.showModal();
+  };
+  emailDialog.addEventListener('close', () => {
+    passwordInput.value = '';
+  });
   signIn.onsubmit = event => {
     event.preventDefault();
+    emailStatus.textContent = '';
     void useClient(async client => {
       const {data, error} = await client.auth.signInWithPassword({
         email: $('shared-calendar-email').value.trim(),
-        password: $('shared-calendar-password').value
+        password: passwordInput.value
       });
-      $('shared-calendar-password').value = '';
+      passwordInput.value = '';
       if (error) {
-        status.textContent = '이메일과 비밀번호를 확인해 주세요.';
+        emailStatus.textContent = '이메일과 비밀번호를 확인해 주세요.';
         return;
       }
       showSession(data.user.id, data.user.email);
-      if (await lookupFamily(client)) status.textContent = '';
-    });
+      try {
+        if (await lookupFamily(client)) status.textContent = '';
+      } catch {
+        status.textContent = '로그인했습니다. 가족 달력 정보를 불러오지 못했습니다.';
+      } finally {
+        if (emailDialog.open) emailDialog.close();
+      }
+    }, emailStatus);
   };
   open.onclick = () => useClient(async client => {
     if (await loadShared(client, status) && panel.open) {

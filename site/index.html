@@ -119,13 +119,91 @@ header{gap:8px}header>div:first-child{min-width:0;flex:1}header .toolbar{align-i
   0%,19%,23%,63%,67%,100% {opacity:.68}
   20%,22%,66% {opacity:1;filter:drop-shadow(0 0 5px #ffd774)}
 }
-.backup-actions{display:flex;gap:8px;flex-wrap:wrap}.backup-actions button{border:1px solid #91a7bc55}.fl-history-row>div{display:flex;gap:4px}.fl-history-row>div button{padding:7px 9px}
+.fl-history-row>div{display:flex;gap:4px}.fl-history-row>div button{padding:7px 9px}
 #shared-calendar-panel .google-sign-in:not([hidden]){display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 16px;border:1px solid #dadce0;border-radius:8px;background:#fff;color:#1f1f1f;font-weight:600}
 #shared-calendar-panel .google-sign-in img{width:22px;height:22px;flex:none}
 #shared-calendar-email-options{margin-block:8px}
+
+.settings-menu{display:grid;margin:12px 0 18px;overflow:hidden;border:1px solid #91a7bc55;border-radius:16px;background:#f7fafd}
+.settings-menu .settings-menu-row{display:grid;grid-template-columns:36px minmax(0,1fr) 20px;gap:11px;align-items:center;min-height:62px;width:100%;padding:10px 13px;border:0;border-radius:0;text-align:left;background:transparent;color:inherit;font-size:15px;font-weight:650}
+.settings-menu .settings-menu-row+.settings-menu-row{border-top:1px solid #91a7bc40}
+.settings-menu-icon{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:#e5eff9;color:#376b9a}
+.settings-menu-icon svg{width:21px;height:21px}
+.settings-menu-chevron{width:18px;height:18px;color:#57758e}
+.settings-menu-row span,.settings-subpage p,.notification-option small{word-break:keep-all}
+#profile-settings-title{margin:0;font-size:16px;font-weight:650}
+.settings-menu-row:focus-visible,.backup-actions button:focus-visible{outline:2px solid #6495c7;outline-offset:-3px}
+.settings-subpage .family-dialog-head{align-items:center;gap:12px;margin-bottom:14px}
+.settings-subpage h2{margin:0;font-size:19px;line-height:1.35}
+.settings-subpage .family-dialog-head button{flex:none;min-width:40px;min-height:40px}
+.settings-subpage .notification-option{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:12px;padding:14px;border:1px solid #91a7bc55;border-radius:14px;cursor:pointer}
+.notification-option strong,.backup-actions strong{display:block;font-size:15px;font-weight:650}
+.notification-option small,.backup-actions small{display:block;margin-top:4px;font-weight:500;font-size:13px;line-height:1.45}
+.notification-option input{position:absolute;right:14px;width:44px;height:32px;margin:0;opacity:0}
+.notification-switch{width:44px;height:26px;border-radius:20px;background:#8296a8;display:flex;align-items:center;padding:3px}
+.notification-switch::before{content:"";width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #07162544}
+.notification-option input:checked+.notification-switch{background:#376b9a}
+.notification-option input:checked+.notification-switch::before{transform:translateX(18px)}
+.notification-option input:focus-visible+.notification-switch{outline:2px solid #6495c7;outline-offset:3px}
+.settings-subpage .backup-actions{display:grid;gap:8px}
+.settings-subpage .backup-actions button{min-height:62px;width:100%;padding:11px 14px;text-align:left;border:1px solid #91a7bc55;border-radius:13px;background:#f7fafd;color:inherit}
+.settings-subpage .backup-actions #backup-export{background:#e5eff9}
+.backup-detail{margin:12px 2px 0;font-size:13px}
+#backup-status{margin:10px 2px 0;font-size:13px}
+#backup-status:empty{display:none}
+@media(max-width:360px){
+  .settings-menu .settings-menu-row{grid-template-columns:34px minmax(0,1fr) 16px;gap:8px;padding-inline:10px;font-size:14px}
+  .settings-menu-icon{width:34px;height:34px}
+  .settings-menu-chevron{width:16px;height:16px}
+}
+@media(prefers-color-scheme:dark){
+  .settings-menu,.settings-subpage .backup-actions button{background:#23364a}
+  .settings-menu-icon,.settings-subpage .backup-actions #backup-export{background:#2b4765;color:#e8f1fa}
+  .settings-menu-chevron{color:#a8c5df}
+  .notification-option input:checked+.notification-switch{background:#4b84b5}
+}
 </style></head><body><main><header><div class="header-top"><h1>오늘 어때</h1><div class="toolbar"><button id="header-location" type="button" aria-label="가족 위치" title="가족 위치"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></svg></button><button id="header-calendar" type="button" aria-label="가족 캘린더" title="가족 캘린더"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 4h1m3 0h1m3 0h1m-9 3h1m3 0h1"/></svg></button><select id="mode" hidden aria-label="자동 일정"><option value="auto">자동 일정</option></select><button id="settings" aria-label="설정" title="설정"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.1a2 2 0 0 1-1-1.72v-.51a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button><button id="refresh" aria-label="새로고침" title="새로고침"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.6 8A8.2 8.2 0 0 0 6.2 5.8L3.8 8.5M3.8 3.8v4.7h4.7"/><path d="M4.4 16a8.2 8.2 0 0 0 13.4 2.2l2.4-2.7m0 4.7v-4.7h-4.7"/></svg></button><button id="header-account" type="button" aria-label="계정" title="계정" aria-haspopup="dialog" aria-controls="shared-calendar-panel" hidden>
   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="9.2" r="2.6"/><path d="M6.6 18a5.5 5.5 0 0 1 10.8 0"/></svg>
-</button></div></div><div id="date" class="muted"></div></header><div class="switch"><span id="dayLabel" class="muted"></span></div><div id="status" class="status" role="status">최신 날씨를 불러오는 중…</div><nav id="day-switch" class="family-tabs day-switch" aria-label="날씨 날짜"><button type="button" data-preview="0" aria-selected="true">오늘</button><button type="button" data-preview="1" aria-selected="false">내일</button></nav><div id="reminder-notice" class="note" role="status" hidden></div><div id="content"></div><section id="settings-panel" hidden><div class="flex"><h2>개인별 설정</h2><button id="close-settings">닫기</button></div><nav class="family-tabs four-members" id="settings-tabs" aria-label="설정할 가족"></nav><form id="settings-form"></form><div id="save-status" class="muted" role="status"></div><details><summary>알림 설정</summary><label class="fl-toggle"><span>앱 내부 일정 알림</span><input type="checkbox" id="inapp-toggle" checked></label><p id="push-info" class="muted">앱 종료 후 푸시 알림은 서버 연결 후 설정할 수 있습니다.</p></details><details><summary>기기 데이터 백업 및 이전</summary><p class="muted">가족 일정과 현재 적용된 고정 스케줄 및 개인 설정을 기본값까지 JSON 파일로 저장합니다. 위치 기록과 위치 권한은 제외합니다. 파일에는 개인 일정이 포함되므로 안전하게 보관하세요.</p><div class="backup-actions"><button type="button" id="backup-export">백업 파일 저장</button><button type="button" id="backup-import">백업 복원</button></div><input type="file" id="backup-file" accept=".json,application/json" hidden><p id="backup-status" role="status" class="muted"></p></details><p class="muted">설정과 일정은 현재 브라우저에만 저장됩니다. 다른 가족 기기나 오전 6시 ChatGPT 알림과 자동 동기화되지 않습니다.</p></section><footer><div class="source-notes"><div><b>기상 자료</b><span><a href="https://open-meteo.com/">Open-Meteo</a> · 예보는 변동될 수 있으며 공식 기상특보와 다를 수 있습니다. 설정 지역 중심 좌표 또는 허용된 현재 위치를 기준으로 조회합니다. 현재 지역명 조회에는 BigDataCloud로 위치 좌표를 전송합니다.</span></div><div><b>대기질 자료</b><span><a href="https://open-meteo.com/">Open-Meteo</a> · 모델 예측값이며 에어코리아 실측값이 아닙니다.</span></div><div><b>공휴일·기념일</b><span><a href="https://date.nager.at/">Nager.Date</a> · 공휴일은 Nager.Date, 기념일은 국내 국경일·법정기념일·전통 명절 및 국내에서 널리 알려진 일부 국제기념일을 표시합니다. 조회 실패 시 일정을 수동으로 선택할 수 있습니다.</span></div></div><div style="margin-top:36px;text-align:center;font-size:11px;letter-spacing:1px">FAMILY WEATHER · BETA 0.9.10</div><div style="text-align:center;margin-top:6px;font-size:12px;font-weight:600;letter-spacing:.2px">Powered by 선모찌</div><button type="button" id="install-guide" class="install-guide" hidden><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4M12 7v6m-3-3h6"/></svg><span>홈 화면에 앱 추가하기</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></footer></main><dialog id="family-location-dialog" class="family-dialog" aria-labelledby="fl-title"><div class="family-dialog-head"><h2 id="fl-title">우리 가족 위치</h2><button type="button" id="fl-close" aria-label="닫기">✕</button></div><p class="muted">현재 기기에서만 위치를 확인합니다. 가족 간 전송은 연결 후 지원됩니다.</p><label>이 기기의 사용자<select id="fl-person"><option value="">선택해 주세요</option><option value="0">아빠</option><option value="1">엄마</option><option value="2">첫째</option><option value="3">둘째</option></select></label><div id="fl-members"></div><div id="fl-controls" hidden><label class="fl-toggle"><span>내 위치 기록</span><input id="fl-enabled" type="checkbox" role="switch"></label><button type="button" id="fl-refresh">현재 위치 갱신</button><p id="fl-status" role="status" class="muted"></p><div id="fl-position"></div><details><summary>지도 및 안심존</summary><button type="button" id="fl-map">내 위치 지도 열기</button><div id="fl-map-area"></div><form id="fl-zone-form"><label>안심존 이름<input id="fl-zone-name" required maxlength="50" placeholder="예: 집"></label><label>반경 (미터)<input id="fl-zone-radius" type="number" min="100" max="3000" step="50" value="200" required></label><button type="submit">현재 위치를 안심존으로 저장</button><button type="button" id="fl-zone-cancel" hidden>수정 취소</button></form><div id="fl-zones"></div><p class="muted">앱 실행 중에만 진입·이탈을 감지합니다. 다른 가족에게 전송되지 않습니다.</p></details><details id="fl-history"><summary>이 기기의 이동 기록</summary><div id="fl-history-list"></div><button type="button" id="fl-clear">이동 기록 삭제</button></details></div><details><summary>가족 안전 기능</summary><p class="muted">가족에게 SOS를 보내는 기능은 서버 연결 전에는 작동하지 않습니다.</p><button type="button" id="fl-sos">긴급 연락 안내</button><div id="fl-sos-panel" hidden><p>긴급 상황에서는 아래 번호로 직접 전화하세요.</p><a href="tel:112">112 경찰</a> · <a href="tel:119">119 소방·구급</a></div></details></dialog><dialog id="shared-calendar-panel" class="family-dialog" aria-labelledby="family-account-title">
+</button></div></div><div id="date" class="muted"></div></header><div class="switch"><span id="dayLabel" class="muted"></span></div><div id="status" class="status" role="status">최신 날씨를 불러오는 중…</div><nav id="day-switch" class="family-tabs day-switch" aria-label="날씨 날짜"><button type="button" data-preview="0" aria-selected="true">오늘</button><button type="button" data-preview="1" aria-selected="false">내일</button></nav><div id="reminder-notice" class="note" role="status" hidden></div><div id="content"></div><section id="settings-panel" hidden><div class="flex"><h2>설정</h2><button id="close-settings">닫기</button></div>
+<nav class="settings-menu" aria-label="알림 및 데이터 설정">
+  <button class="settings-menu-row" type="button" id="settings-notifications" aria-haspopup="dialog" aria-controls="notification-settings">
+    <span class="settings-menu-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0"/></svg></span>
+    <span>알림 설정</span>
+    <svg class="settings-menu-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg>
+  </button>
+  <button class="settings-menu-row" type="button" id="settings-backup" aria-haspopup="dialog" aria-controls="backup-settings">
+    <span class="settings-menu-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="5" rx="1.5"/><path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8M10 12h4"/></svg></span>
+    <span>기기 데이터 백업 및 이전</span>
+    <svg class="settings-menu-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg>
+  </button>
+</nav>
+<h3 id="profile-settings-title">개인별 설정</h3>
+<nav class="family-tabs four-members" id="settings-tabs" aria-label="설정할 가족"></nav><form id="settings-form"></form><div id="save-status" class="muted" role="status"></div><p class="muted">개인별 설정은 이 기기에 저장됩니다.</p></section><footer><div class="source-notes"><div><b>기상 자료</b><span><a href="https://open-meteo.com/">Open-Meteo</a> · 예보는 변동될 수 있으며 공식 기상특보와 다를 수 있습니다. 설정 지역 중심 좌표 또는 허용된 현재 위치를 기준으로 조회합니다. 현재 지역명 조회에는 BigDataCloud로 위치 좌표를 전송합니다.</span></div><div><b>대기질 자료</b><span><a href="https://open-meteo.com/">Open-Meteo</a> · 모델 예측값이며 에어코리아 실측값이 아닙니다.</span></div><div><b>공휴일·기념일</b><span><a href="https://date.nager.at/">Nager.Date</a> · 공휴일은 Nager.Date, 기념일은 국내 국경일·법정기념일·전통 명절 및 국내에서 널리 알려진 일부 국제기념일을 표시합니다. 조회 실패 시 일정을 수동으로 선택할 수 있습니다.</span></div></div><div style="margin-top:36px;text-align:center;font-size:11px;letter-spacing:1px">FAMILY WEATHER · BETA 0.9.10</div><div style="text-align:center;margin-top:6px;font-size:12px;font-weight:600;letter-spacing:.2px">Powered by 선모찌</div><button type="button" id="install-guide" class="install-guide" hidden><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4M12 7v6m-3-3h6"/></svg><span>홈 화면에 앱 추가하기</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></footer></main><dialog id="family-location-dialog" class="family-dialog" aria-labelledby="fl-title"><div class="family-dialog-head"><h2 id="fl-title">우리 가족 위치</h2><button type="button" id="fl-close" aria-label="닫기">✕</button></div><p class="muted">현재 기기에서만 위치를 확인합니다. 가족 간 전송은 연결 후 지원됩니다.</p><label>이 기기의 사용자<select id="fl-person"><option value="">선택해 주세요</option><option value="0">아빠</option><option value="1">엄마</option><option value="2">첫째</option><option value="3">둘째</option></select></label><div id="fl-members"></div><div id="fl-controls" hidden><label class="fl-toggle"><span>내 위치 기록</span><input id="fl-enabled" type="checkbox" role="switch"></label><button type="button" id="fl-refresh">현재 위치 갱신</button><p id="fl-status" role="status" class="muted"></p><div id="fl-position"></div><details><summary>지도 및 안심존</summary><button type="button" id="fl-map">내 위치 지도 열기</button><div id="fl-map-area"></div><form id="fl-zone-form"><label>안심존 이름<input id="fl-zone-name" required maxlength="50" placeholder="예: 집"></label><label>반경 (미터)<input id="fl-zone-radius" type="number" min="100" max="3000" step="50" value="200" required></label><button type="submit">현재 위치를 안심존으로 저장</button><button type="button" id="fl-zone-cancel" hidden>수정 취소</button></form><div id="fl-zones"></div><p class="muted">앱 실행 중에만 진입·이탈을 감지합니다. 다른 가족에게 전송되지 않습니다.</p></details><details id="fl-history"><summary>이 기기의 이동 기록</summary><div id="fl-history-list"></div><button type="button" id="fl-clear">이동 기록 삭제</button></details></div><details><summary>가족 안전 기능</summary><p class="muted">가족에게 SOS를 보내는 기능은 서버 연결 전에는 작동하지 않습니다.</p><button type="button" id="fl-sos">긴급 연락 안내</button><div id="fl-sos-panel" hidden><p>긴급 상황에서는 아래 번호로 직접 전화하세요.</p><a href="tel:112">112 경찰</a> · <a href="tel:119">119 소방·구급</a></div></details></dialog>
+<dialog id="notification-settings" class="family-dialog settings-subpage" aria-labelledby="notification-settings-title">
+  <div class="family-dialog-head">
+    <h2 id="notification-settings-title">알림 설정</h2>
+    <button type="button" data-cal-close="notification-settings" aria-label="닫기">✕</button>
+  </div>
+  <label class="notification-option">
+    <span><strong>일정 알림</strong><small>앱을 열면 표시됩니다.</small></span>
+    <input type="checkbox" id="inapp-toggle" role="switch" aria-label="일정 알림" checked>
+    <span class="notification-switch" aria-hidden="true"></span>
+  </label>
+</dialog>
+<dialog id="backup-settings" class="family-dialog settings-subpage" aria-labelledby="backup-settings-title">
+  <div class="family-dialog-head">
+    <h2 id="backup-settings-title">기기 데이터 백업 및 이전</h2>
+    <button type="button" data-cal-close="backup-settings" aria-label="닫기">✕</button>
+  </div>
+  <div class="backup-actions">
+    <button type="button" id="backup-export"><strong>백업 파일 저장</strong><small>이 기기의 일정과 설정을 파일로 저장</small></button>
+    <button type="button" id="backup-import"><strong>백업 복원</strong><small>저장한 백업 파일을 선택</small></button>
+  </div>
+  <input type="file" id="backup-file" accept=".json,application/json" hidden>
+  <p class="muted backup-detail">백업 파일에는 개인 일정이 포함됩니다. 위치 기록과 위치 권한은 제외됩니다.</p>
+  <p id="backup-status" role="status" class="muted"></p>
+</dialog>
+<dialog id="shared-calendar-panel" class="family-dialog" aria-labelledby="family-account-title">
   <div class="family-dialog-head">
     <h2 id="family-account-title">계정 및 가족 초대</h2>
     <button type="button" data-cal-close="shared-calendar-panel" aria-label="닫기">✕</button>
@@ -379,7 +457,10 @@ function personalized(i,date=today(),byPlace=weatherByPlace){
   const risk=wx&&wy&&temperatures.length?'<div class="risk"><span>개인 맞춤 날씨 주의도</span><strong>'+score+'/100</strong></div><div class="risk-track"><i style="width:'+score+'%"></i></div><small>강수·체감온도·민감도를 반영한 베타 참고 지표 (공식 특보 아님)</small>':'';
   return title+'<small>'+places[p.home].name+' ↔ '+places[p.work].name+'</small></div>'+rows.map(row=>renderSlot(p,row,byPlace)).join('')+risk+'</section>';
 }
-$('settings').onclick=openSettings;$('close-settings').onclick=closeSettings;$('settings-tabs').onclick=e=>{let t=e.target.closest('[data-edit]');if(t){editFamily=Number(t.dataset.edit);editProfile()}};
+$('settings').onclick=openSettings;$('close-settings').onclick=closeSettings;
+$('settings-notifications').onclick=()=>$('notification-settings').showModal();
+$('settings-backup').onclick=()=>$('backup-settings').showModal();
+$('settings-tabs').onclick=e=>{let t=e.target.closest('[data-edit]');if(t){editFamily=Number(t.dataset.edit);editProfile()}};
 $('settings-form').addEventListener('submit',e=>{e.preventDefault();let p=clone(profiles[editFamily]);p.home=Number($('home-place').value);p.work=Number($('work-place').value);for(let k of ['cold','heat','rain'])p[k]=Number($('sens-'+k).value);profiles[editFamily]=p;$('save-status').textContent=saveLocal('tw-profiles-v1',profiles)?'설정 저장 완료':'저장 실패';refreshWeather()});
 $('settings-form').addEventListener('click',e=>{if(e.target.id==='reset-profile'&&confirm('지역 및 날씨 민감도를 기본값으로 복원할까요?')){profiles[editFamily]=clone(defaults[editFamily]);saveLocal('tw-profiles-v1',profiles);editProfile();refreshWeather()}});
 function routineMessage(t){$('routine-status').textContent=t}

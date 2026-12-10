@@ -8,6 +8,9 @@
 
 ## 최신 작업 기록
 
+- 2026-12-10 한국 시간, `approved-home-screen-icon` 브랜치의 BETA 0.9.9에서 승인된 파란 물음표 로고를 홈 화면에 연결했다. 첨부 원본에서 180·192·512px PNG를 만들었다.
+- Chromium에서 manifest와 Apple Touch Icon의 루트·하위 경로 응답, 날씨 및 일정 회귀를 확인했다. 이미 추가한 바로가기의 이미지 갱신 여부와 iPhone 실기기 동작은 확인이 남았다.
+
 - 2026-12-10 한국 시간, PR #2를 병합해 공개 서비스에 BETA 0.9.7 (`a867efc`)을 배포했다. GitHub Pages에서 배포 성공을 확인했다.
 - `cloudflare-backup-prep`의 BETA 0.9.8에서는 기존 설정에 적용 중인 기본값도 파일에 저장한다. Chromium의 두 시험 주소에서 반복 일정, 삭제한 일정 유지, 기본·개인 설정 복원을 확인했다.
 - Cloudflare의 Free 한도와 Git 연결 문서를 확인했다. Cloud에서 대시보드 접속이 차단돼 프로젝트 이름 확보와 실제 주소 검증은 남아 있다. Firestore 작업은 고객지원 회신까지 보류한다.

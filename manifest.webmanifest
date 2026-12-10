@@ -1,0 +1,25 @@
+{
+  "id": "./",
+  "name": "오늘 어때",
+  "short_name": "오늘 어때",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#edf2f8",
+  "theme_color": "#102a43",
+  "icons": [
+    {
+      "src": "assets/app/app-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/app/app-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

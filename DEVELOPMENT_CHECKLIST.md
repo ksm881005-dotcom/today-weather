@@ -1,6 +1,6 @@
 # 오늘 어때 개발 체크리스트
 
-2026-12-10 한국 시간 기준 Cloud 검토 버전은 BETA 0.9.7이다. GitHub `main`과 GitHub Pages의 배포 버전은 BETA 0.9.6 (`26df782`)이다. Cloud에서 서비스 원본과 외부 API로 직접 접속하는 요청은 403으로 차단됐다.
+2026-12-10 한국 시간 기준 Cloud 검토 버전은 BETA 0.9.8이다. GitHub `main`과 GitHub Pages의 배포 버전은 BETA 0.9.7 (`a867efc`)이다. Cloud에서 서비스 원본과 외부 API로 직접 접속하는 요청은 403으로 차단됐다.
 
 ## 1. Cloud에서 확인한 기능
 
@@ -47,7 +47,10 @@
 
 ## 4. 호스팅 및 배포
 
-- [ ] Cloudflare Pages 무료 조건과 희망 주소 사용 가능 여부를 확인한다.
+- [x] Cloudflare Pages의 Git 연결과 Free 한도 확인. 이 앱에 필요한 정적 파일은 `index.html`과 `assets/weather/`에 있다. [Cloudflare Git 연결](https://developers.cloudflare.com/pages/get-started/git-integration/) · [Free 한도](https://developers.cloudflare.com/pages/platform/limits/)
+- [x] 저장된 값과 현재 적용된 기본 프로필·시간표를 포함하는 백업을 구현했다. 다른 주소의 초기 일정이 없는 시험판에서 일정, 삭제 상태, 기존 3인 데이터와 4인 설정을 복원했다.
+- [ ] Cloudflare 계정에서 Pages 프로젝트 이름을 확인하고 Git 연결 방식을 설정한다. 실제 배포 후보에서 공개 기본값을 검토하고 새 주소를 승인받는다.
+
 - [ ] 신규 주소에서 기존 기능과 접근 범위를 확인하고, 기기별 백업·복원으로 주소 간 데이터 이전을 검증한다.
 - [ ] 새 주소와 데이터 이전을 검증한 뒤 사용자 승인을 받아 서비스 주소와 배포를 전환한다.
 - [ ] 실제 iPhone 전체 회귀 검증 후 안정화와 정식 버전 전환을 검토한다. 상업 운영을 검토할 때 날씨·지도 API 약관, 개인정보, 무료 운영 한계와 특허를 확인한다.

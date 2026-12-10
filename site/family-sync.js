@@ -11,7 +11,9 @@
       script.crossOrigin = 'anonymous';
       script.onload = () => {
         try {
-          resolve(window.supabase.createClient(config.projectUrl, config.publishableKey));
+          resolve(window.supabase.createClient(config.projectUrl, config.publishableKey, {
+            auth: { flowType: 'pkce', detectSessionInUrl: false }
+          }));
         } catch (error) {
           reject(error);
         }
@@ -51,11 +53,28 @@
   const close = $('shared-calendar-close');
   const signOut = $('shared-calendar-sign-out');
   const status = $('shared-calendar-status');
+  const google = $('shared-calendar-google');
+  const inviteForm = $('shared-calendar-invite-form');
+  const inviteResult = $('shared-calendar-invite-result');
+  const inviteStorageKey = 'tw-family-invite-v1';
+  const landing = new URL(location.href);
+  const incomingInvite = new URLSearchParams(landing.hash.slice(1)).get('family-invite');
+  const authCallback = landing.searchParams.has('code') || landing.searchParams.has('error');
+  const validInvite = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
+  let inviteToken = null;
+  let authListenerStarted = false;
   let familyId = null;
   let viewVersion = 0;
   let sessionUser = null;
   let busy = false;
   let revisionConflict = false;
+
+  function updateInviteControls() {
+    google.hidden = Boolean(sessionUser) && !inviteToken;
+    google.textContent = inviteToken ? '초대받은 Google 계정으로 참여' : 'Google로 로그인';
+    $('shared-calendar-dismiss-invite').hidden = !inviteToken;
+    inviteForm.hidden = !familyId || Boolean(inviteToken);
+  }
 
   function applyView(id, items) {
     familyId = id;
@@ -68,6 +87,9 @@
     $('family-shared-active').hidden = !id;
     close.hidden = !id;
     open.textContent = id ? '공유 일정 새로고침' : '공유 일정 열기';
+    inviteResult.hidden = true;
+    $('shared-calendar-invite-url').value = '';
+    updateInviteControls();
   }
 
   async function useClient(action) {
@@ -91,9 +113,10 @@
       applyView(null);
     }
     sessionUser = userId;
-    signIn.hidden = Boolean(userId);
+    signIn.hidden = Boolean(userId || inviteToken);
     signOut.hidden = !userId;
     open.hidden = !userId;
+    updateInviteControls();
   }
 
   async function loadShared(client) {
@@ -125,13 +148,78 @@
     status.textContent = '가족에게 공유되는 일정입니다.';
   }
 
-  $('shared-calendar-enable').onclick = () => useClient(async client => {
+  async function initializeSession(client) {
     const {data: {session}, error} = await client.auth.getSession();
     if (error) throw error;
     $('shared-calendar-enable').hidden = true;
     showSession(session?.user.id ?? null);
-    client.auth.onAuthStateChange((_event, next) => showSession(next?.user.id ?? null));
+    if (!authListenerStarted) {
+      authListenerStarted = true;
+      client.auth.onAuthStateChange((_event, next) => showSession(next?.user.id ?? null));
+    }
+  }
+
+  $('shared-calendar-enable').onclick = () => useClient(initializeSession);
+  google.onclick = () => useClient(async client => {
+    if (inviteToken) sessionStorage.setItem(inviteStorageKey, inviteToken);
+    else sessionStorage.removeItem(inviteStorageKey);
+    const {error} = await client.auth.signInWithOAuth({provider: 'google', options: {
+      redirectTo: new URL(location.pathname, location.origin).href,
+      queryParams: {prompt: 'select_account'}
+    }});
+    if (error) throw error;
   });
+
+  function clearInvite() {
+    inviteToken = null;
+    sessionStorage.removeItem(inviteStorageKey);
+    showSession(sessionUser);
+  }
+
+  async function acceptInvite(client) {
+    const {error} = await client.rpc('accept_family_calendar_invite', {p_token: inviteToken});
+    if (error) {
+      if (error.code === 'PT409') status.textContent = '이 Google 계정은 이미 다른 가족 달력에 연결되어 있습니다.';
+      else if (error.code === 'PT403') status.textContent = '초대받은 이메일과 같은 Google 계정을 선택해 주세요. 맞는 계정이라면 새 초대 링크를 요청해 주세요.';
+      else throw error;
+      return;
+    }
+    clearInvite();
+    await loadShared(client);
+    if (familyId) status.textContent = '가족 달력에 참여했습니다.';
+  }
+
+  $('shared-calendar-dismiss-invite').onclick = () => {
+    clearInvite();
+    status.textContent = '초대 화면을 닫았습니다.';
+  };
+
+  inviteForm.onsubmit = event => {
+    event.preventDefault();
+    if (!familyId) return;
+    void useClient(async client => {
+      const {data: token, error} = await client.rpc('create_family_calendar_invite', {
+        p_family_id: familyId,
+        p_email: $('shared-calendar-invite-email').value.trim()
+      });
+      if (error) throw error;
+      const link = new URL(location.pathname, location.origin);
+      link.hash = new URLSearchParams({'family-invite': token}).toString();
+      $('shared-calendar-invite-url').value = link.href;
+      inviteResult.hidden = false;
+      status.textContent = '초대 링크를 만들었습니다. 3일 안에 한 번 사용할 수 있습니다.';
+    });
+  };
+  $('shared-calendar-invite-copy').onclick = async () => {
+    const input = $('shared-calendar-invite-url');
+    try {
+      await navigator.clipboard.writeText(input.value);
+      status.textContent = '초대 링크를 복사했습니다.';
+    } catch {
+      input.select();
+      status.textContent = '선택한 주소를 복사해 주세요.';
+    }
+  };
   signIn.onsubmit = event => {
     event.preventDefault();
     void useClient(async client => {
@@ -194,4 +282,26 @@
     }
   };
   panel.hidden = false;
+
+  const pendingInvite = incomingInvite || sessionStorage.getItem(inviteStorageKey);
+  if (incomingInvite || authCallback || pendingInvite) {
+    if (validInvite.test(pendingInvite ?? '')) inviteToken = pendingInvite;
+    if (incomingInvite && inviteToken) sessionStorage.setItem(inviteStorageKey, inviteToken);
+    const authCode = landing.searchParams.get('code');
+    const authFailed = landing.searchParams.has('error');
+    for (const key of ['code', 'error', 'error_code', 'error_description']) landing.searchParams.delete(key);
+    if (incomingInvite) landing.hash = '';
+    history.replaceState(history.state, '', landing);
+    openCalendar();
+    panel.open = true;
+    void useClient(async client => {
+      const exchange = authCode && await client.auth.exchangeCodeForSession(authCode);
+      await initializeSession(client);
+      if (authFailed || (authCode && !exchange?.data?.session)) status.textContent = 'Google 로그인을 완료하지 못했습니다. 다시 시도해 주세요.';
+      else if (exchange && inviteToken) await acceptInvite(client);
+      else if (exchange) await loadShared(client);
+      else if (inviteToken) status.textContent = '초대받은 이메일의 Google 계정으로 로그인해 주세요.';
+      else status.textContent = '초대 링크를 확인해 주세요.';
+    });
+  }
 })();

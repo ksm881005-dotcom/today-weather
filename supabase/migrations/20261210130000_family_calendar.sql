@@ -1,10 +1,7 @@
 begin;
 
 create table public.family_calendars (
-    id uuid primary key default gen_random_uuid(),
-    revision bigint not null default 0 check (revision >= 0),
-    events jsonb not null default '[]'::jsonb check (jsonb_typeof(events) = 'array'),
-    updated_at timestamptz not null default now()
+    id uuid primary key default gen_random_uuid()
 );
 
 create table public.family_calendar_members (
@@ -15,108 +12,221 @@ create table public.family_calendar_members (
 
 create index family_calendar_members_by_user on public.family_calendar_members (user_id, family_id);
 
+create table public.family_calendar_events (
+    family_id uuid not null references public.family_calendars(id) on delete cascade,
+    id uuid not null,
+    revision bigint not null default 1 check (revision > 0),
+    updated_at timestamptz not null default now(),
+    deleted_at timestamptz,
+    title text,
+    event_date date,
+    all_day boolean,
+    starts_at time(0),
+    ends_at time(0),
+    repeat_rule text,
+    member_slots smallint[],
+    place text,
+    note text,
+    kind text,
+    reminder_minutes integer,
+    primary key (family_id, id),
+    constraint family_calendar_event_content check (
+        (case when deleted_at is null then
+            char_length(btrim(title)) between 1 and 100
+            and event_date between date '0001-01-01' and date '9999-12-31'
+            and all_day is not null
+            and coalesce(starts_at < time '24:00', true)
+            and coalesce(ends_at < time '24:00', true)
+            and (all_day or (
+                starts_at is not null and ends_at is not null and starts_at < ends_at
+            ))
+            and repeat_rule in ('none', 'daily', 'weekly', 'monthly', 'yearly', 'lunar')
+            and case when array_ndims(member_slots) = 1 then
+                cardinality(member_slots) between 1 and 4
+                and array_position(member_slots, null) is null
+                and member_slots <@ array[0, 1, 2, 3]::smallint[]
+            else false end
+            and char_length(coalesce(place, '')) <= 150
+            and char_length(coalesce(note, '')) <= 1000
+            and kind in ('normal', 'leave')
+            and (kind <> 'leave' or all_day)
+            and reminder_minutes in (-1, 0, 30, 60, 1440)
+        else
+            title is null and event_date is null and all_day is null
+            and starts_at is null and ends_at is null
+            and repeat_rule is null and member_slots is null
+            and place is null and note is null and kind is null and reminder_minutes is null
+        end) is true
+    )
+);
+
+create index family_calendar_events_by_date
+on public.family_calendar_events (family_id, event_date, id)
+where deleted_at is null;
+
 alter table public.family_calendars enable row level security;
 alter table public.family_calendar_members enable row level security;
+alter table public.family_calendar_events enable row level security;
 
-revoke all on public.family_calendars, public.family_calendar_members from public, anon, authenticated;
-grant select on public.family_calendars, public.family_calendar_members to authenticated;
+revoke all on public.family_calendars, public.family_calendar_members, public.family_calendar_events
+from public, anon, authenticated;
+grant select on public.family_calendars, public.family_calendar_members, public.family_calendar_events
+to authenticated;
 
 create policy "Members can read their own membership"
 on public.family_calendar_members for select to authenticated
 using (user_id = (select auth.uid()));
 
-create policy "Members can read their family calendar"
+create policy "Members can read their family calendars"
 on public.family_calendars for select to authenticated
 using (
-    exists (
-        select 1
-        from public.family_calendar_members as member
-        where member.family_id = family_calendars.id
-          and member.user_id = (select auth.uid())
+    id in (
+        select family_id from public.family_calendar_members
+        where user_id = (select auth.uid())
     )
 );
 
--- Only the project administrator can grant membership. Writes go through this
--- revision check so an older browser cannot overwrite a newer shared calendar.
-create function public.save_family_calendar(
-    p_family_id uuid,
-    p_expected_revision bigint,
-    p_events jsonb
-)
-returns public.family_calendars
+create policy "Members can read their family events"
+on public.family_calendar_events for select to authenticated
+using (
+    family_id in (
+        select family_id from public.family_calendar_members
+        where user_id = (select auth.uid())
+    )
+);
+
+-- Serialize membership removal against an in-flight write.
+create function public.require_family_calendar_member(p_family_id uuid)
+returns void
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $$
-declare
-    caller_id uuid := auth.uid();
-    saved public.family_calendars;
-    event_count integer;
 begin
     perform 1
     from public.family_calendar_members
-    where family_id = p_family_id and user_id = caller_id
+    where family_id = p_family_id and user_id = auth.uid()
     for key share;
 
     if not found then
         raise exception using errcode = '42501', message = 'family_calendar_access_denied';
     end if;
+end;
+$$;
 
-    if p_expected_revision is null or p_expected_revision < 0
-       or jsonb_typeof(p_events) is distinct from 'array'
-       or octet_length(p_events::text) > 4000000 then
-        raise exception using errcode = '22023', message = 'invalid_family_calendar_snapshot';
+revoke all on function public.require_family_calendar_member(uuid) from public, anon, authenticated;
+
+create function public.save_family_calendar_event(
+    p_family_id uuid,
+    p_event_id uuid,
+    p_expected_revision bigint,
+    p_event jsonb
+)
+returns public.family_calendar_events
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+    event_fields public.family_calendar_events;
+    saved public.family_calendar_events;
+begin
+    perform public.require_family_calendar_member(p_family_id);
+
+    if p_event_id is null or p_expected_revision < 1
+       or jsonb_typeof(p_event) is distinct from 'object'
+       or octet_length(p_event::text) > 16384 then
+        raise exception using errcode = '22023', message = 'invalid_family_calendar_event';
     end if;
 
-    event_count := jsonb_array_length(p_events);
-    if event_count > 5000 or exists (
-        select 1
-        from jsonb_array_elements(p_events) as item(event)
-        where jsonb_typeof(event) is distinct from 'object'
-           or jsonb_typeof(event->'id') is distinct from 'string'
-           or char_length(btrim(event->>'id')) not between 1 and 150
-           or jsonb_typeof(event->'title') is distinct from 'string'
-           or char_length(event->>'title') > 100
-           or jsonb_typeof(event->'date') is distinct from 'string'
-           or event->>'date' !~ '^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'
-           or jsonb_typeof(event->'allDay') is distinct from 'boolean'
-           or jsonb_typeof(event->'start') is distinct from 'string'
-           or jsonb_typeof(event->'end') is distinct from 'string'
-           or (event->>'start' !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'
-               and not (event->'allDay' = 'true'::jsonb and event->>'start' = ''))
-           or (event->>'end' !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'
-               and not (event->'allDay' = 'true'::jsonb and event->>'end' = ''))
-           or (event->'allDay' = 'false'::jsonb and event->>'start' >= event->>'end')
-           or coalesce(event->>'repeat','') not in ('none','daily','weekly','monthly','yearly','lunar')
-           or not (case when jsonb_typeof(event->'members') = 'array' then
-               jsonb_array_length(event->'members') between 1 and 4 and not exists (
-                   select 1 from jsonb_array_elements(event->'members') as member(slot)
-                   where slot not in ('0'::jsonb,'1'::jsonb,'2'::jsonb,'3'::jsonb)
-               )
-           else false end)
-    ) or (
-        select count(distinct event->>'id')
-        from jsonb_array_elements(p_events) as item(event)
-    ) <> event_count then
-        raise exception using errcode = '22023', message = 'invalid_family_calendar_events';
-    end if;
+    select title, event_date, all_day, starts_at, ends_at, repeat_rule, member_slots,
+           place, note, kind, reminder_minutes
+    into event_fields.title, event_fields.event_date, event_fields.all_day, event_fields.starts_at,
+         event_fields.ends_at, event_fields.repeat_rule, event_fields.member_slots, event_fields.place,
+         event_fields.note, event_fields.kind, event_fields.reminder_minutes
+    from jsonb_to_record(p_event) as input(
+        title text, event_date date, all_day boolean, starts_at time(0), ends_at time(0),
+        repeat_rule text, member_slots smallint[], place text, note text, kind text,
+        reminder_minutes integer
+    );
 
-    update public.family_calendars
-    set events = p_events,
-        revision = revision + 1,
-        updated_at = statement_timestamp()
-    where id = p_family_id and revision = p_expected_revision
-    returning * into saved;
+    if p_expected_revision is null then
+        insert into public.family_calendar_events (
+            family_id, id, title, event_date, all_day, starts_at, ends_at,
+            repeat_rule, member_slots, place, note, kind, reminder_minutes
+        ) values (
+            p_family_id, p_event_id, event_fields.title, event_fields.event_date,
+            event_fields.all_day, event_fields.starts_at, event_fields.ends_at,
+            event_fields.repeat_rule, event_fields.member_slots, event_fields.place,
+            event_fields.note, event_fields.kind, event_fields.reminder_minutes
+        )
+        on conflict (family_id, id) do nothing
+        returning * into saved;
+    else
+        update public.family_calendar_events
+        set title = event_fields.title,
+            event_date = event_fields.event_date,
+            all_day = event_fields.all_day,
+            starts_at = event_fields.starts_at,
+            ends_at = event_fields.ends_at,
+            repeat_rule = event_fields.repeat_rule,
+            member_slots = event_fields.member_slots,
+            place = event_fields.place,
+            note = event_fields.note,
+            kind = event_fields.kind,
+            reminder_minutes = event_fields.reminder_minutes,
+            revision = revision + 1,
+            updated_at = statement_timestamp()
+        where family_id = p_family_id and id = p_event_id
+          and revision = p_expected_revision and deleted_at is null
+        returning * into saved;
+    end if;
 
     if not found then
-        raise exception using errcode = '40001', message = 'family_calendar_revision_conflict';
+        raise exception using errcode = 'PT409', message = 'family_calendar_event_conflict';
     end if;
 
     return saved;
 end;
 $$;
 
-revoke all on function public.save_family_calendar(uuid, bigint, jsonb) from public, anon, authenticated;
-grant execute on function public.save_family_calendar(uuid, bigint, jsonb) to authenticated;
+create function public.delete_family_calendar_event(
+    p_family_id uuid,
+    p_event_id uuid,
+    p_expected_revision bigint
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+    perform public.require_family_calendar_member(p_family_id);
+
+    -- Retain the ID so a delayed create request cannot bring an event back.
+    -- Remove the event content from the live table.
+    update public.family_calendar_events
+    set deleted_at = statement_timestamp(),
+        updated_at = statement_timestamp(),
+        revision = revision + 1,
+        title = null, event_date = null, all_day = null, starts_at = null, ends_at = null,
+        repeat_rule = null, member_slots = null, place = null, note = null,
+        kind = null, reminder_minutes = null
+    where family_id = p_family_id and id = p_event_id
+      and revision = p_expected_revision and deleted_at is null;
+
+    if not found then
+        raise exception using errcode = 'PT409', message = 'family_calendar_event_conflict';
+    end if;
+end;
+$$;
+
+revoke all on function public.save_family_calendar_event(uuid, uuid, bigint, jsonb),
+                       public.delete_family_calendar_event(uuid, uuid, bigint)
+from public, anon, authenticated;
+
+grant execute on function public.save_family_calendar_event(uuid, uuid, bigint, jsonb),
+                          public.delete_family_calendar_event(uuid, uuid, bigint)
+to authenticated;
 
 commit;

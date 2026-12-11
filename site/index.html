@@ -239,7 +239,10 @@ button.close-control:focus-visible{outline:2px solid #6495c7;outline-offset:-2px
 .hero-current-time{font-size:12px;white-space:nowrap}
 .hero-daily-range{display:flex;gap:14px;margin-top:9px}
 .hero-daily-range strong{margin-left:3px;color:#fff;font-weight:650}
-.wx3d-moon{position:absolute;inset:18% 26% auto;width:48%;aspect-ratio:1;border-radius:50%;box-shadow:inset .105em -.075em 0 #f5e5ae;filter:drop-shadow(0 0 .09em #f5e5ae70);transform:rotate(-13deg)}
+.wx3d-moon{position:absolute;inset:16% 23% auto;width:54%;height:auto;color:#f5e5ae;filter:drop-shadow(0 0 .07em #f5e5ae62)}
+.wx3d-moon-disc{fill:#243b53;stroke:#aab9c9;stroke-width:.45;stroke-opacity:.55}
+.wx3d-moon-lit{fill:currentColor}
+.wx3d-stars{position:absolute;inset:0;width:100%;height:100%;fill:#e9f3ff}
 .wx3d-night-partly .wx3d-moon{inset:12% 15% auto auto;width:44%}
 .wx3d-night-partly .wx3d-base{inset:29% auto auto 6%;width:74%;height:65%}
 </style></head><body><main><header><div class="header-top"><h1>오늘 어때</h1><div class="toolbar"><button id="header-calendar" type="button" aria-label="가족 캘린더" title="가족 캘린더"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 4h1m3 0h1m3 0h1m-9 3h1m3 0h1"/></svg></button><select id="mode" hidden aria-label="자동 일정"><option value="auto">자동 일정</option></select><button id="header-account" type="button" aria-label="계정" title="계정" aria-haspopup="dialog" aria-controls="shared-calendar-panel" hidden>
@@ -436,15 +439,46 @@ function precipitationLayers(kind,tier,wind,animated){
     return weatherLayer(snowy?'flake':'drop','particle',' style="'+style+'"');
   }).join('');
 }
-function icon(code,precipitation,wind,animated=false,isDay){
+const moonPhaseLabels=['삭','초승달','상현달','차오르는 달','보름달','기우는 달','하현달','그믐달'];
+const moonPhaseBoundaries=[7,79,101,168,192,259,281,353];
+
+function lunarElongation(time){
+  const days=(currentWeatherTime(time)-Date.UTC(2000,0,1,12))/86400000;
+  const sin=degrees=>Math.sin(degrees*Math.PI/180);
+  // Leading lunar longitude terms (Meeus, Astronomical Algorithms, chapter 47).
+  const solarAnomaly=357.5291+.98560028*days;
+  const lunarAnomaly=134.9634+13.06499295*days;
+  const elongation=297.8502+12.19074912*days;
+  const latitudeArgument=93.2721+13.22935024*days;
+  const correction=6.289*sin(lunarAnomaly)+1.274*sin(2*elongation-lunarAnomaly)+.658*sin(2*elongation)
+    +.214*sin(2*lunarAnomaly)-.186*sin(solarAnomaly)-.114*sin(2*latitudeArgument);
+  const solarCorrection=1.915*sin(solarAnomaly)+.020*sin(2*solarAnomaly);
+  return ((elongation+correction-solarCorrection)%360+360)%360;
+}
+
+function nightWeatherIcon(partly,sky){
+  const phase=lunarElongation(sky.time);
+  const label=partly?'구름 조금 낀 밤':'맑은 밤';
+  const phaseIndex=moonPhaseBoundaries.findIndex(boundary=>phase<boundary);
+  const phaseLabel=Number.isFinite(phase)?moonPhaseLabels[Math.max(0,phaseIndex)]:null;
+  const waxing=phase<180;
+  const cosine=Math.cos(phase*Math.PI/180);
+  const terminator=(12*Math.abs(cosine)).toFixed(2);
+  const litPath='M 13 1 A 12 12 0 0 '+Number(waxing)+' 13 25 A '+terminator+
+    ' 12 0 0 '+Number(waxing===(cosine<0))+' 13 1 Z';
+  const moon=phaseLabel?'<svg class="wx3d-moon" viewBox="0 0 26 26" aria-hidden="true">'+
+    '<circle class="wx3d-moon-disc" cx="13" cy="13" r="12"/><path class="wx3d-moon-lit" d="'+litPath+'"/></svg>':'';
+  const stars=!partly&&Number.isFinite(sky.cloud_cover)&&sky.cloud_cover<=10
+    ?'<svg class="wx3d-stars" viewBox="0 0 48 48" aria-hidden="true"><path d="M8 17l.9 2.1 2.1.9-2.1.9L8 23l-.9-2.1L5 20l2.1-.9z M38 6l.8 1.7 1.7.8-1.7.8L38 11l-.8-1.7-1.7-.8 1.7-.8z"/><circle cx="42" cy="24" r="1"/><circle cx="13" cy="8" r=".75"/></svg>'
+    :'';
+  return '<span class="wx3d'+(partly?' wx3d-night-partly':'')+'" role="img" aria-label="'+label+
+    (phaseLabel?' · '+phaseLabel:'')+'">'+stars+moon+(partly?weatherLayer('cloud','base'):'')+'</span>';
+}
+
+function icon(code,precipitation,wind,animated=false,sky){
   const kind=weatherKind(code);
   if(!kind)return '—';
-  if(isDay===0&&(kind==='sun'||kind==='partly')){
-    const partly=kind==='partly';
-    const label=partly?'구름 조금 낀 밤':'맑은 밤';
-    return '<span class="wx3d'+(partly?' wx3d-night-partly':'')+'" role="img" aria-label="'+label+'">'+
-      '<span class="wx3d-moon" aria-hidden="true"></span>'+(partly?weatherLayer('cloud','base'):'')+'</span>';
-  }
+  if(sky?.is_day===0&&(kind==='sun'||kind==='partly'))return nightWeatherIcon(kind==='partly',sky);
   const main=weatherLayer(kind,'base');
   const rain=kind==='rain'||kind==='storm';
   const classes=(animated?' wx3d-animated':'')+(rain?' wx3d-rain-motion':'');
@@ -473,8 +507,13 @@ function setWeatherContent(html){
 }
 const wet=c=>c>=51, round=n=>Number.isFinite(n)?Math.round(n)+'°':'—';
 async function get(url){const r=await fetch(url,{signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error('데이터 오류');return r.json()}
-const currentWeatherFields='temperature_2m,apparent_temperature,weather_code,precipitation,wind_speed_10m,is_day';
-function forecast(z,days=1,includeCurrent=false){return get('https://api.open-meteo.com/v1/forecast?latitude='+z.lat+'&longitude='+z.lon+'&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,is_day&daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max&timezone=Asia%2FSeoul&forecast_days='+days+(includeCurrent?'&current='+currentWeatherFields:''))}
+function hourlyIcon(hourly,index){
+  return icon(hourly.weather_code[index],hourly.precipitation?.[index],hourly.wind_speed_10m?.[index],false,{
+    time:hourly.time[index],is_day:hourly.is_day?.[index],cloud_cover:hourly.cloud_cover?.[index]
+  });
+}
+const currentWeatherFields='temperature_2m,apparent_temperature,weather_code,precipitation,wind_speed_10m,is_day,cloud_cover';
+function forecast(z,days=1,includeCurrent=false){return get('https://api.open-meteo.com/v1/forecast?latitude='+z.lat+'&longitude='+z.lon+'&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,is_day,cloud_cover&daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max&timezone=Asia%2FSeoul&forecast_days='+days+(includeCurrent?'&current='+currentWeatherFields:''))}
 function aq(z,days=1){return get('https://air-quality-api.open-meteo.com/v1/air-quality?latitude='+z.lat+'&longitude='+z.lon+'&hourly=pm10,pm2_5&timezone=Asia%2FSeoul&forecast_days='+days)}
 function range(d,a,b){let h=d.hourly,ix=h.time.slice(0,24).map((t,i)=>[Number(t.slice(11,13)),i]).filter(([v])=>v>=Math.floor(a)&&v<=Math.ceil(b)).map(x=>x[1]);let temp=ix.map(i=>h.temperature_2m[i]).filter(Number.isFinite),feel=ix.map(i=>h.apparent_temperature[i]).filter(Number.isFinite),prob=ix.map(i=>h.precipitation_probability[i]).filter(Number.isFinite),codes=ix.map(i=>h.weather_code[i]);let p=prob.length?Math.max(...prob):null,c=codes.find(wet)??codes[0]??3;return {hasCode:codes.some(Number.isFinite),precip:ix.some(i=>h.precipitation?.[i]>0),feels:feel,temp:temp.length?round(Math.min(...temp))+' ~ '+round(Math.max(...temp)):'—',feel:feel.length?round(Math.min(...feel))+' ~ '+round(Math.max(...feel)):'—',p,c,rain:codes.some(wet)||(p!==null&&p>=50),cold:feel.some(v=>v<=5)}}
 function slot(d,label,time,a,b){let r=range(d,a,b);return '<div class="slot"><div><b>'+label+'</b><small>'+time+'</small></div><div class="ico">'+icon(r.c)+'</div><div class="right"><b>'+r.temp+'</b><small>체감 '+r.feel+' · '+(r.p===null?'강수 미확인':r.p+'%')+'</small><small>'+(r.rain?'우산 권장':r.cold?'패딩이나 코트':'가벼운 외출 준비')+'</small></div></div>'}
@@ -797,13 +836,14 @@ function currentWeatherSnapshot(weather){
   const hour=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Seoul',hour:'2-digit',hourCycle:'h23'}).format(new Date(now));
   const time=today()+'T'+hour+':00',i=hourly.time.indexOf(time);
   if(Number.isFinite(current?.temperature_2m)&&stamp<=now&&now-stamp<=60*60*1000){
-    return {...current,is_day:current.is_day??hourly.is_day?.[i],label:'현재 기온',timeLabel:current.time.slice(11,16)+' 기준'};
+    return {...current,is_day:current.is_day??hourly.is_day?.[i],cloud_cover:current.cloud_cover??hourly.cloud_cover?.[i],
+      label:'현재 기온',timeLabel:current.time.slice(11,16)+' 기준'};
   }
   if(i<0||!Number.isFinite(hourly.temperature_2m[i]))return null;
   return {
     temperature_2m:hourly.temperature_2m[i],apparent_temperature:hourly.apparent_temperature[i],
     weather_code:hourly.weather_code[i],precipitation:hourly.precipitation?.[i],wind_speed_10m:hourly.wind_speed_10m?.[i],
-    is_day:hourly.is_day?.[i],label:hour+':00 예보',timeLabel:''
+    time,is_day:hourly.is_day?.[i],cloud_cover:hourly.cloud_cover?.[i],label:hour+':00 예보',timeLabel:''
   };
 }
 
@@ -811,7 +851,7 @@ function currentHeroWeather(weather){
   const now=currentWeatherSnapshot(weather);
   const today=weather.daily;
   const picture=Number.isFinite(now?.weather_code)
-    ?icon(now.weather_code,now.precipitation,now.wind_speed_10m,true,now.is_day):'';
+    ?icon(now.weather_code,now.precipitation,now.wind_speed_10m,true,now):'';
   const condition=Number.isFinite(now?.weather_code)?desc(now.weather_code):'';
   const time=now?.timeLabel?'<small class="hero-current-time">'+now.timeLabel+'</small>':'';
   const detail=[condition,time].filter(Boolean).join(' · ');
@@ -875,7 +915,7 @@ function airQualityMetric(label,value,fine){
     '<small>'+(measured?Math.round(value)+' µg/m³':'자료 없음')+'</small></div>';
 }
 
-function hourlyHomeStrip(h){const now=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Seoul',hour:'2-digit',hourCycle:'h23'}).format(new Date())),date=today(),tomorrow=dateShift(date,1),indices=h.time.map((t,i)=>({t,i,hour:Number(t.slice(11,13)),day:t.slice(0,10)})).filter(x=>(x.day===date&&x.hour>=now)||x.day===tomorrow);if(!indices.length)return '';return '<div class="hours" aria-label="현재 시간부터 내일 23시까지 시간별 날씨">'+indices.map(({i,hour,day})=>'<div class="hour'+(day===date&&hour===now?' current-hour':'')+(day===tomorrow&&hour===0?' midnight-hour':'')+'"><small>'+(day===date&&hour===now?'지금':day===tomorrow&&hour===0?'24시':hour+'시')+'</small><span>'+icon(h.weather_code[i],h.precipitation?.[i],h.wind_speed_10m?.[i],false,h.is_day?.[i])+'</span><b>'+round(h.temperature_2m[i])+'</b><small>'+(h.precipitation_probability[i]==null?'—':h.precipitation_probability[i]+'%')+'</small>'+(day===tomorrow&&hour===0?'<small class="hour-next-day">내일 0시</small>':'')+'</div>').join('')+'</div>'}
+function hourlyHomeStrip(h){const now=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Seoul',hour:'2-digit',hourCycle:'h23'}).format(new Date())),date=today(),tomorrow=dateShift(date,1),indices=h.time.map((t,i)=>({t,i,hour:Number(t.slice(11,13)),day:t.slice(0,10)})).filter(x=>(x.day===date&&x.hour>=now)||x.day===tomorrow);if(!indices.length)return '';return '<div class="hours" aria-label="현재 시간부터 내일 23시까지 시간별 날씨">'+indices.map(({i,hour,day})=>'<div class="hour'+(day===date&&hour===now?' current-hour':'')+(day===tomorrow&&hour===0?' midnight-hour':'')+'"><small>'+(day===date&&hour===now?'지금':day===tomorrow&&hour===0?'24시':hour+'시')+'</small><span>'+hourlyIcon(h,i)+'</span><b>'+round(h.temperature_2m[i])+'</b><small>'+(h.precipitation_probability[i]==null?'—':h.precipitation_probability[i]+'%')+'</small>'+(day===tomorrow&&hour===0?'<small class="hour-next-day">내일 0시</small>':'')+'</div>').join('')+'</div>'}
 function familyWeatherPanel(date,byPlace){
   return '<nav class="family-tabs four-members" role="tablist" aria-label="가족별 날씨">'+names.map((name,i)=>'<button type="button" role="tab" id="family-tab-'+i+'" aria-controls="family-panel" aria-selected="'+(activeFamily===i)+'" data-family="'+i+'">'+name+'</button>').join('')+'</nav><div id="family-panel" role="tabpanel" aria-labelledby="family-tab-'+activeFamily+'">'+personalized(activeFamily,date,byPlace)+'</div>';
 }
@@ -964,7 +1004,7 @@ function renderTomorrow(){
     const air=tomorrowAirByPlace[0]?.hourly,noon=air?.time?.indexOf(d+'T12:00')??-1,pm=air?.pm10?.[noon],fine=air?.pm2_5?.[noon];
     const advisory=h.time.some((_,i)=>wet(h.weather_code[i])||h.precipitation[i]>0||h.precipitation_probability[i]>=50)
       ?'내일 비나 눈 예보가 있어요. 외출할 때 우산을 챙겨요.':homeWeatherAdvice(wx,pm,fine);
-    out+='<section><h2>우리 집, 내일 어때?</h2>'+(advisory?'<div class="note">'+advisory+'</div>':'')+'<div class="hours">'+h.time.map((time,i)=>'<div class="hour"><small>'+Number(time.slice(11,13))+'시</small><span>'+icon(h.weather_code[i],h.precipitation[i],h.wind_speed_10m[i],false,h.is_day?.[i])+'</span><b>'+round(h.temperature_2m[i])+'</b><small>'+(Number.isFinite(h.precipitation_probability[i])?h.precipitation_probability[i]+'%':'—')+'</small></div>').join('')+'</div></section>';
+    out+='<section><h2>우리 집, 내일 어때?</h2>'+(advisory?'<div class="note">'+advisory+'</div>':'')+'<div class="hours">'+h.time.map((time,i)=>'<div class="hour"><small>'+Number(time.slice(11,13))+'시</small><span>'+hourlyIcon(h,i)+'</span><b>'+round(h.temperature_2m[i])+'</b><small>'+(Number.isFinite(h.precipitation_probability[i])?h.precipitation_probability[i]+'%':'—')+'</small></div>').join('')+'</div></section>';
     out+=tomorrowPreparation(d,wx,skip,pm,fine);
     if(skip){
       out+='<section><h2>내일의 개인별 날씨</h2><div class="note">휴무 모드 · 출퇴근 예보 생략</div></section>';

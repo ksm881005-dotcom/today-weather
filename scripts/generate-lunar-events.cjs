@@ -21,12 +21,27 @@ for (let full = astronomy.SearchMoonPhase(180, first, 40); full.date < last;
   previousMonth = month;
 }
 
-// Greenwich hour angle and declination at the edges of the penumbral eclipse.
+// Earth shadow projected relative to the Moon in units of the Moon's radius.
 function moonPosition(date) {
-  const moon = astronomy.RotateVector(astronomy.Rotation_EQJ_EQD(date), astronomy.GeoMoon(date));
-  const { ra, dec } = astronomy.EquatorFromVector(moon);
-  const angle = (astronomy.SiderealTime(date) - ra) * 15;
-  return [angle, dec].map(degrees => Number(degrees.toFixed(3)));
+  const rotation = astronomy.Rotation_EQJ_EQD(date);
+  const moon = astronomy.EquatorFromVector(astronomy.RotateVector(rotation, astronomy.GeoMoon(date)));
+  const sun = astronomy.GeoVector(astronomy.Body.Sun, date, true);
+  const antisolar = new astronomy.Vector(-sun.x, -sun.y, -sun.z, sun.t);
+  const shadow = astronomy.EquatorFromVector(astronomy.RotateVector(rotation, antisolar));
+  const angle = (astronomy.SiderealTime(date) - moon.ra) * 15;
+  const radians = Math.PI / 180;
+  const moonRadius = 1737.4;
+  const angularScale = radians * moon.dist * astronomy.KM_PER_AU / moonRadius;
+  const deltaRA = ((shadow.ra - moon.ra + 36) % 24 - 12) * 15;
+  const x = deltaRA * Math.cos(moon.dec * radians) * angularScale;
+  const y = (moon.dec - shadow.dec) * angularScale;
+  const moonToSunScale = moon.dist / shadow.dist;
+  // Match Astronomy Engine 2.1.19's shadow model with the atmosphere included.
+  const earthRadius = 6371 + 88;
+  const sunRadius = 695700;
+  const umbra = (earthRadius - moonToSunScale * (sunRadius - earthRadius)) / moonRadius;
+  const penumbra = (earthRadius + moonToSunScale * (sunRadius + earthRadius)) / moonRadius;
+  return [angle, moon.dec, x, y, umbra, penumbra].map(value => Number(value.toFixed(4)));
 }
 
 const lunarEclipses = [];
@@ -34,10 +49,11 @@ for (let eclipse = astronomy.SearchLunarEclipse(first); eclipse.peak.date < last
      eclipse = astronomy.NextLunarEclipse(eclipse.peak)) {
   const peak = +eclipse.peak.date;
   const [penum, partial, total] = [eclipse.sd_penum, eclipse.sd_partial, eclipse.sd_total].map(duration => Math.round(duration * minute));
-  const [startAngle, startDec] = moonPosition(new Date(peak - penum));
-  const [endAngle, endDec] = moonPosition(new Date(peak + penum));
+  const [startAngle, startDec, startX, startY] = moonPosition(new Date(peak - penum));
+  const [endAngle, endDec, endX, endY] = moonPosition(new Date(peak + penum));
+  const [, , peakX, peakY, umbra, penumbra] = moonPosition(new Date(peak));
   const angleChange = Number(((endAngle - startAngle + 360) % 360).toFixed(3));
-  lunarEclipses.push([peak, penum, partial, total, startAngle, angleChange, startDec, endDec]);
+  lunarEclipses.push([peak, penum, partial, total, startAngle, angleChange, startDec, endDec, startX, startY, peakX, peakY, endX, endY, umbra, penumbra]);
 }
 
 const solarEclipseMinutes = [];
@@ -52,7 +68,8 @@ for (const [name, values] of Object.entries({supermoonMinutes, micromoonMinutes,
   for (let i = 0; i < values.length; i += 10) console.log('  ' + values.slice(i, i + 10).join(',') + ',');
   console.log('];');
 }
-console.log('// UTC peak, semi-durations in ms, Greenwich hour angle and change, starting and ending declination.');
+console.log('// UTC peak, semi-durations in ms, Greenwich hour angle and change, declination at the contacts.');
+console.log('// Shadow center at start/peak/end and its radii in lunar radii.');
 console.log('const lunarEclipses=[');
 for (const row of lunarEclipses) console.log('  [' + row.join(',') + '],');
 console.log('];');

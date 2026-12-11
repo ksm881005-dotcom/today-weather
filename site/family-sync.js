@@ -67,6 +67,7 @@
   const inviteForm = $('shared-calendar-invite-form');
   const inviteResult = $('shared-calendar-invite-result');
   const inviteStorageKey = 'tw-family-invite-v1';
+  const viewKey = 'tw-family-calendar-view-v1';
   const landing = new URL(location.href);
   const incomingInvite = new URLSearchParams(landing.hash.slice(1)).get('family-invite');
   const authCallback = landing.searchParams.has('code') || landing.searchParams.has('error');
@@ -79,6 +80,7 @@
   let sessionUser = null;
   let sessionEmail = '';
   let busy = false;
+  let restoring = false;
   let revisionConflict = false;
 
   function updateInviteControls() {
@@ -94,11 +96,13 @@
     calendarOpen.hidden = !memberFamilyId || Boolean(familyId);
     calendarRefresh.hidden = !familyId;
     calendarClose.hidden = !familyId;
+    $('calendar-device-label').hidden = !memberFamilyId || Boolean(familyId);
     $('shared-calendar-switch').hidden = !memberFamilyId && !familyId && !calendarStatus.textContent;
   }
 
   function applyView(id, items) {
     familyId = id;
+    saveLocal(viewKey, id ? {userId: sessionUser, familyId: id} : null);
     viewVersion++;
     revisionConflict = false;
     redrawFamily(items ?? read(familyKey, []));
@@ -129,7 +133,7 @@
   function showSession(userId, email = '') {
     if (userId !== sessionUser) {
       memberFamilyId = null;
-      calendarStatus.textContent = '';
+      if (!restoring) calendarStatus.textContent = '';
       if (familyId) {
         if ($('family-edit-dialog').open) $('family-edit-dialog').close();
         applyView(null);
@@ -161,11 +165,15 @@
     return memberFamilyId;
   }
 
-  async function loadShared(client, feedback) {
+  async function loadShared(client, feedback, expectedFamily = null) {
     const user = sessionUser;
     const version = viewVersion;
     const id = await lookupFamily(client, feedback);
     if (!id || user !== sessionUser || version !== viewVersion) return false;
+    if (expectedFamily && id !== expectedFamily) {
+      feedback.textContent = '이전에 보던 공유 달력을 열 수 없습니다.';
+      return false;
+    }
     const items = [];
     let afterId;
     for (;;) {
@@ -199,6 +207,29 @@
   async function loadAccount(client) {
     await initializeSession(client);
     if (sessionUser && await lookupFamily(client)) status.textContent = '';
+  }
+
+  async function restoreCalendar(preference) {
+    restoring = true;
+    $('cal-special').setAttribute('aria-busy', 'true');
+    calendarStatus.textContent = '공유 일정을 불러오는 중입니다.';
+    updateInviteControls();
+    await useClient(async client => {
+      await initializeSession(client);
+      if (sessionUser !== preference.userId) {
+        saveLocal(viewKey, null);
+        calendarStatus.textContent = '공유 일정을 보려면 다시 로그인해 주세요.';
+        return;
+      }
+      if (!await loadShared(client, calendarStatus, preference.familyId) && memberFamilyId !== preference.familyId) {
+        saveLocal(viewKey, null);
+      }
+    }, calendarStatus);
+    restoring = false;
+    $('cal-special').removeAttribute('aria-busy');
+    if (!familyId && calendarStatus.textContent) calendarStatus.textContent += ' 기기 일정을 표시합니다.';
+    if (!familyId) redrawFamily(read(familyKey, []));
+    updateInviteControls();
   }
 
   retrySession.onclick = () => useClient(loadAccount);
@@ -319,6 +350,7 @@
 
   window.familyCalendarSync = {
     get active() { return Boolean(familyId); },
+    get restoring() { return restoring && !familyId; },
     get viewVersion() { return viewVersion; },
     async write(entry, id, expectedRevision) {
       if (busy) throw Error('공유 일정을 불러오는 중입니다. 잠시 후 다시 시도해 주세요.');
@@ -354,6 +386,7 @@
   $('calendar-preview-notice').hidden = !location.hostname.endsWith('.oneuleottae.pages.dev');
 
   const pendingInvite = incomingInvite || sessionStorage.getItem(inviteStorageKey);
+  const lastView = read(viewKey, null);
   if (incomingInvite || authCallback || pendingInvite) {
     if (validInvite.test(pendingInvite ?? '')) inviteToken = pendingInvite;
     if (incomingInvite && inviteToken) sessionStorage.setItem(inviteStorageKey, inviteToken);
@@ -375,5 +408,7 @@
       else if (inviteToken) status.textContent = '초대받은 이메일의 Google 계정으로 로그인해 주세요.';
       else status.textContent = '초대 링크를 확인해 주세요.';
     });
+  } else if (lastView?.userId && lastView?.familyId) {
+    void restoreCalendar(lastView);
   }
 })();

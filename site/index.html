@@ -228,12 +228,16 @@ button.close-control:focus-visible{outline:2px solid #6495c7;outline-offset:-2px
 #cal-special[aria-busy=true]>:not(#shared-calendar-switch),
 #cal-special[aria-busy=true] #shared-calendar-switch>:not(#calendar-sync-status){display:none}
 
-.hero-current{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;margin-top:14px}
-.hero .hero-current .big{font-size:clamp(52px,15vw,69px);line-height:1.05}
+.hero-current{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;margin-top:10px}
+.hero .hero-current .symbol{font-size:clamp(44px,16vw,64px)}
+.hero .hero-current .big{font-size:clamp(44px,14vw,64px);line-height:1.05}
 .hero-current-label{font-size:13px;font-weight:650}
-.hero-current-detail{margin-top:5px;font-size:14px}
-.hero-current-time{display:block;margin-top:4px;font-size:12px}
-.hero-daily-range{display:flex;gap:14px;margin-top:13px}
+.hero-current-temperatures{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px}
+.hero-current-feels{font-size:13px;white-space:nowrap}
+.hero-current-feels strong{margin-inline-start:3px;color:#fff;font-size:16px}
+.hero-current-detail{margin-top:3px;font-size:13px;line-height:1.4}
+.hero-current-time{font-size:12px;white-space:nowrap}
+.hero-daily-range{display:flex;gap:14px;margin-top:9px}
 .hero-daily-range strong{margin-left:3px;color:#fff;font-weight:650}
 .hero-night{display:grid;place-items:center;width:1.55em;height:1.4em;color:#f6e8b3;font-size:.92em;line-height:1;text-shadow:0 0 14px #f6e8b355}
 </style></head><body><main><header><div class="header-top"><h1>오늘 어때</h1><div class="toolbar"><button id="header-calendar" type="button" aria-label="가족 캘린더" title="가족 캘린더"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 4h1m3 0h1m3 0h1m-9 3h1m3 0h1"/></svg></button><select id="mode" hidden aria-label="자동 일정"><option value="auto">자동 일정</option></select><button id="header-account" type="button" aria-label="계정" title="계정" aria-haspopup="dialog" aria-controls="shared-calendar-panel" hidden>
@@ -801,12 +805,14 @@ function currentHeroWeather(weather){
   const picture=now?.weather_code===0&&now.is_day===0
     ?'<span class="hero-night" role="img" aria-label="맑은 밤">☾</span>'
     :Number.isFinite(now?.weather_code)?icon(now.weather_code,now.precipitation,now.wind_speed_10m,true):'';
-  const detail=[Number.isFinite(now?.weather_code)?desc(now.weather_code):'',
-    Number.isFinite(now?.apparent_temperature)?'체감 '+round(now.apparent_temperature):''].filter(Boolean).join(' · ');
+  const condition=Number.isFinite(now?.weather_code)?desc(now.weather_code):'';
+  const time=now?.timeLabel?'<small class="hero-current-time">'+now.timeLabel+'</small>':'';
+  const detail=[condition,time].filter(Boolean).join(' · ');
+  const feels=Number.isFinite(now?.apparent_temperature)
+    ?'<small class="hero-current-feels">체감 <strong>'+round(now.apparent_temperature)+'</strong></small>':'';
   return '<div class="hero-current"><div><small class="hero-current-label">'+(now?.label??'현재 기온 미확인')+'</small>'+
-    '<div class="big">'+cardTemperature(now?.temperature_2m)+'</div>'+
-    (detail?'<div class="hero-current-detail">'+detail+'</div>':'')+
-    (now?.timeLabel?'<small class="hero-current-time">'+now.timeLabel+'</small>':'')+'</div>'+
+    '<div class="hero-current-temperatures"><div class="big">'+cardTemperature(now?.temperature_2m)+'</div>'+feels+'</div>'+
+    (detail?'<div class="hero-current-detail">'+detail+'</div>':'')+'</div>'+
     (picture?'<div class="symbol">'+picture+'</div>':'')+'</div>'+
     '<div class="hero-daily-range"><small>오늘 최저 <strong>'+round(today.temperature_2m_min[0])+'</strong></small>'+
     '<small>최고 <strong>'+round(today.temperature_2m_max[0])+'</strong></small></div>';

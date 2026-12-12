@@ -211,15 +211,17 @@ button.close-control:focus-visible{outline:2px solid #6495c7;outline-offset:-2px
 
 .hero-current{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;margin-top:10px}
 .hero .hero-current .symbol{font-size:clamp(44px,16vw,64px)}
-.hero .hero-current .big{font-size:clamp(44px,14vw,64px);line-height:1.05}
-.hero-current-label{font-size:13px;font-weight:650}
-.hero-current-temperatures{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px}
-.hero-current-feels{font-size:13px;white-space:nowrap}
-.hero-current-feels strong{margin-inline-start:3px;color:#fff;font-size:16px}
-.hero-current-detail{margin-top:3px;font-size:13px;line-height:1.4}
-.hero-current-time{font-size:12px;white-space:nowrap}
-.hero-daily-range{display:flex;gap:14px;margin-top:9px}
-.hero-daily-range strong{margin-left:3px;color:#fff;font-weight:650}
+.hero-current-summary{display:grid;gap:7px;min-width:0}
+.hero .hero-current .big{font-size:clamp(44px,13.75vw,65px);line-height:1;letter-spacing:-.055em}
+.hero-current-spoken{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.hero-current-detail{font-size:13px;font-weight:650;line-height:1.35}
+.hero-current-time{margin-inline-start:2px;font-size:11px;font-weight:500;white-space:nowrap}
+.hero-current-temperatures{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px clamp(6px,2.5vw,12px)}
+.hero-current-feels{font-size:12px;white-space:nowrap}
+.hero-current-feels strong{margin-inline-start:3px;color:#fff;font-size:16px;font-weight:650}
+.hero-daily-range{display:flex;flex-wrap:wrap;gap:4px 13px}
+.hero-daily-range small{white-space:nowrap}
+.hero-daily-range strong{margin-inline-start:3px;color:#fff;font-weight:650}
 .wx3d-moon{position:absolute;inset:11% 19% auto;width:62%;height:auto;filter:drop-shadow(0 0 .035em #cad8ed38);overflow:visible}
 .wx3d-moon-disc{fill:none;stroke:none}
 .wx3d-stars{position:absolute;inset:0;width:100%;height:100%;fill:#d6deea}
@@ -1150,15 +1152,15 @@ function currentHeroWeather(weather){
   const condition=solarEventLabels[sky.event]??lunarEventStyles[sky.event]?.[1]??
     (Number.isFinite(now?.weather_code)?desc(now.weather_code):'');
   const time=now?.timeLabel?'<small class="hero-current-time">'+now.timeLabel+'</small>':'';
-  const detail=[condition,time].filter(Boolean).join(' · ');
+  const detail=(time?[condition,time]:[now?.label??'현재 기온 미확인',condition]).filter(Boolean).join(' · ');
+  const temperatureLabel=time&&now?.label?'<span class="hero-current-spoken">'+now.label+' </span>':'';
   const feels=Number.isFinite(now?.apparent_temperature)
     ?'<small class="hero-current-feels">체감 <strong>'+round(now.apparent_temperature)+'</strong></small>':'';
-  return '<div class="hero-current"><div><small class="hero-current-label">'+(now?.label??'현재 기온 미확인')+'</small>'+
-    '<div class="hero-current-temperatures"><div class="big">'+cardTemperature(now?.temperature_2m)+'</div>'+feels+'</div>'+
-    (detail?'<div class="hero-current-detail">'+detail+'</div>':'')+'</div>'+
-    (picture?'<div class="symbol">'+picture+'</div>':'')+'</div>'+
-    '<div class="hero-daily-range"><small>오늘 최저 <strong>'+round(today.temperature_2m_min[0])+'</strong></small>'+
-    '<small>최고 <strong>'+round(today.temperature_2m_max[0])+'</strong></small></div>';
+  return '<div class="hero-current"><div class="hero-current-summary"><div class="hero-current-detail">'+detail+'</div>'+
+    '<div class="hero-current-temperatures"><div class="big">'+temperatureLabel+cardTemperature(now?.temperature_2m)+'</div>'+feels+'</div>'+
+    '<div class="hero-daily-range"><small>최저 <strong>'+round(today.temperature_2m_min[0])+'</strong></small>'+
+    '<small>최고 <strong>'+round(today.temperature_2m_max[0])+'</strong></small></div></div>'+
+    (picture?'<div class="symbol">'+picture+'</div>':'')+'</div>';
 }
 
 let baseWeatherPoint=null,gpsWeatherPoint=null,lastCurrentRequest=null;

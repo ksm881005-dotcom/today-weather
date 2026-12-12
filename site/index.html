@@ -884,7 +884,9 @@ function person(name,z,d,slots){return '<section><h2>'+name+' <small>'+z+'</smal
 const places=[...zones,{name:'일산',lat:37.6584,lon:126.7698},{name:'서울역',lat:37.5547,lon:126.9707},{name:'광화문',lat:37.5729,lon:126.9768},{name:'여의도',lat:37.5219,lon:126.9245},{name:'판교',lat:37.3947,lon:127.1112},{name:'강남',lat:37.4979,lon:127.0276},{name:'인천',lat:37.4563,lon:126.7052},{name:'수원',lat:37.2636,lon:127.0286}];
 const names=['아빠','엄마','첫째','둘째'],familyNames=names;
 const defaultProfile={home:0,work:0,cold:3,heat:3,rain:3,slots:[]};
-const defaults=names.map(()=>({...defaultProfile}));
+// Children start one level higher for temperature-related preparation.
+const childSensitivity={cold:4,heat:4,rain:3};
+const defaults=names.map((_,i)=>({...defaultProfile,...(i>=2?childSensitivity:{})}));
 const schoolDefaults={};
 const clone=x=>JSON.parse(JSON.stringify(x)), read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??clone(fallback)}catch{return clone(fallback)}};
 const storedProfiles=read('tw-profiles-v1',[]);
@@ -907,7 +909,7 @@ function initWeek(){weekDraft=clone(weekly[editFamily]);schoolDraft=clone(school
 const hour=t=>{const [h,m]=t.split(':').map(Number);return h+m/60}, options=(selected)=>places.map((p,i)=>'<option value="'+i+'" '+(i===selected?'selected':'')+'>'+p.name+'</option>').join(''), levels=(n)=>['매우 낮음','낮음','보통','높음','매우 높음'].map((v,i)=>'<option value="'+(i+1)+'" '+(n===i+1?'selected':'')+'>'+v+'</option>').join('');
 function saveLocal(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true}catch{return false}}
 function schoolFields(){return '<div class="school-schedule"><h2>요일별 학교·학원 일정</h2><p class="muted">하교는 학교 종료 시각, 학원은 수업 시작 시각이에요.</p>'+[1,2,3,4,5].map(d=>'<div class="school-day"><b>'+['','월요일','화요일','수요일','목요일','금요일'][d]+'</b>'+schoolSchedule[d].map((r,j)=>'<label class="school-time"><span>'+r[0]+'</span><input type="time" id="school-'+d+'-'+j+'" value="'+r[1]+'" required></label>').join('')+'</div>').join('')+'</div>'}
-function editProfile(){let p=profiles[editFamily];$('settings-tabs').innerHTML=names.map((n,i)=>'<button type="button" data-edit="'+i+'" aria-selected="'+(i===editFamily)+'">'+n+'</button>').join('');$('settings-form').innerHTML=(editFamily>=2?'<label>준비물에 표시할 이름<input id="prep-name" type="text" maxlength="20" value="'+esc(typeof p.prepName==='string'?p.prepName:'')+'" placeholder="'+names[editFamily]+'"></label>':'')+'<label>출발지<select id="home-place">'+options(p.home)+'</select></label><label>근무지 / 학교<select id="work-place">'+options(p.work)+'</select></label>'+['cold','heat','rain'].map((k,i)=>'<label>'+['추위 민감도','더위 민감도','비 민감도'][i]+'<select id="sens-'+k+'">'+levels(p[k])+'</select></label>').join('')+'<div class="setting-actions"><button type="submit" class="primary">저장</button><button type="button" id="reset-profile">기본값 복원</button></div>'}
+function editProfile(){let p=profiles[editFamily];$('settings-tabs').innerHTML=names.map((n,i)=>'<button type="button" data-edit="'+i+'" aria-selected="'+(i===editFamily)+'">'+n+'</button>').join('');$('settings-form').innerHTML=(editFamily>=2?'<label>준비물에 표시할 이름<input id="prep-name" type="text" maxlength="20" value="'+esc(typeof p.prepName==='string'?p.prepName:'')+'" placeholder="'+names[editFamily]+'"></label>':'')+'<label>출발지<select id="home-place">'+options(p.home)+'</select></label><label>근무지 / 학교<select id="work-place">'+options(p.work)+'</select></label>'+['cold','heat','rain'].map((k,i)=>'<label>'+['추위 민감도','더위 민감도','비 민감도'][i]+'<select id="sens-'+k+'">'+levels(p[k])+'</select></label>').join('')+(editFamily>=2?'<button type="button" id="apply-child-sensitivity">아이 기본 민감도 적용</button>':'')+'<div class="setting-actions"><button type="submit" class="primary">저장</button><button type="button" id="reset-profile">기본값 복원</button></div>'}
 function showEvents(){ $('event-list').innerHTML=Object.keys(events).sort().filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)).map(k=>'<div class="event-row"><span>'+k+' · '+({off:'휴무',work:'출근',outing:'외출'}[events[k].type]||'일정')+(events[k].type==='outing'?' · '+(places[events[k].zone]?.name||'지역 미확인'):'')+'</span><button type="button" data-remove="'+k+'">삭제</button></div>').join('')||'<p class="muted">저장된 일정이 없습니다.</p>'}
 function openSettings(){$('settings').setAttribute('aria-expanded','true');$('day-switch').hidden=true;editFamily=activeFamily;editProfile();$('settings-panel').hidden=false;$('content').hidden=true;$('settings-panel').scrollIntoView({block:'start'})}
 let todayNeedsRefresh=false;
@@ -1008,7 +1010,21 @@ $('settings-notifications').onclick=()=>openAppDialog($('notification-settings')
 $('settings-backup').onclick=()=>openAppDialog($('backup-settings'));
 $('settings-tabs').onclick=e=>{let t=e.target.closest('[data-edit]');if(t){editFamily=Number(t.dataset.edit);editProfile()}};
 $('settings-form').addEventListener('submit',e=>{e.preventDefault();let p=clone(profiles[editFamily]);p.home=Number($('home-place').value);p.work=Number($('work-place').value);for(let k of ['cold','heat','rain'])p[k]=Number($('sens-'+k).value);if(editFamily>=2)p.prepName=$('prep-name').value.trim();profiles[editFamily]=p;$('save-status').textContent=saveLocal('tw-profiles-v1',profiles)?'설정 저장 완료':'저장 실패';refreshWeather()});
-$('settings-form').addEventListener('click',e=>{if(e.target.id==='reset-profile'&&confirm('지역 및 날씨 민감도를 기본값으로 복원할까요?')){profiles[editFamily]=clone(defaults[editFamily]);saveLocal('tw-profiles-v1',profiles);editProfile();refreshWeather()}});
+$('settings-form').addEventListener('click',e=>{
+  if(e.target.id==='apply-child-sensitivity'){
+    const nextProfiles=profiles.slice();
+    nextProfiles[editFamily]={...profiles[editFamily],...childSensitivity};
+    if(!saveLocal('tw-profiles-v1',nextProfiles)){
+      $('save-status').textContent='저장 실패';
+      return;
+    }
+    profiles=nextProfiles;
+    for(const [key,value] of Object.entries(childSensitivity))$('sens-'+key).value=String(value);
+    $('save-status').textContent='아이 기본 민감도를 적용했어요.';
+    refreshWeather();
+    return;
+  }
+  if(e.target.id==='reset-profile'&&confirm('지역 및 날씨 민감도를 기본값으로 복원할까요?')){profiles[editFamily]=clone(defaults[editFamily]);saveLocal('tw-profiles-v1',profiles);editProfile();refreshWeather()}});
 function routineMessage(t){$('routine-status').textContent=t}
 function openRoutine(i){editFamily=i;initWeek();$('routine-tabs').innerHTML=names.map((n,j)=>'<button type="button" data-routine-family="'+j+'" aria-selected="'+(i===j)+'">'+n+'</button>').join('');drawWeek();routineMessage('')}
 $('routine-tabs').onclick=e=>{let b=e.target.closest('[data-routine-family]');if(b)openRoutine(Number(b.dataset.routineFamily))};

@@ -875,11 +875,36 @@ function hourlyIcon(hourly,index,observer){
   });
 }
 const currentWeatherFields='temperature_2m,apparent_temperature,weather_code,precipitation,wind_speed_10m,is_day,cloud_cover';
-function forecast(z,days=1,includeCurrent=false){return get('https://api.open-meteo.com/v1/forecast?latitude='+z.lat+'&longitude='+z.lon+'&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,is_day,cloud_cover&daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max,sunrise,sunset&timezone=Asia%2FSeoul&forecast_days='+days+(includeCurrent?'&current='+currentWeatherFields:''))}
+function forecast(z,days=1,includeCurrent=false){return get('https://api.open-meteo.com/v1/forecast?latitude='+z.lat+'&longitude='+z.lon+'&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,is_day,cloud_cover,uv_index&daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max,sunrise,sunset&timezone=Asia%2FSeoul&forecast_days='+days+(includeCurrent?'&current='+currentWeatherFields:''))}
 function aq(z,days=1){return get('https://air-quality-api.open-meteo.com/v1/air-quality?latitude='+z.lat+'&longitude='+z.lon+'&hourly=pm10,pm2_5&timezone=Asia%2FSeoul&forecast_days='+days)}
+function outdoorConditions(hourly,indices){
+  let rainLevel=0,snow=false,uv=0;
+  for(const i of indices){
+    const code=hourly.weather_code[i],amount=hourly.precipitation?.[i]??0;
+    if((code>=71&&code<=77)||code===85||code===86){
+      snow=true;
+    }else if(wet(code)||amount>0){
+      // Hourly precipitation is in millimeters. WMO codes also indicate intensity.
+      const level=amount>=4||code===65||code===82?3:amount>=2||[63,67,81,95,96,99].includes(code)?2:1;
+      rainLevel=Math.max(rainLevel,level);
+    }
+    const uvIndex=hourly.uv_index?.[i];
+    if(Number.isFinite(uvIndex))uv=Math.max(uv,uvIndex);
+  }
+  return {rainLevel,snow,uv};
+}
+
+function combineOutdoorConditions(periods){
+  return {
+    rainLevel:Math.max(0,...periods.map(p=>p.rainLevel)),
+    snow:periods.some(p=>p.snow),
+    uv:Math.max(0,...periods.map(p=>p.uv))
+  };
+}
+
 const winterWindKmh=20;
 
-function range(d,a,b){let h=d.hourly,ix=h.time.slice(0,24).map((t,i)=>[Number(t.slice(11,13)),i]).filter(([v])=>v>=Math.floor(a)&&v<=Math.ceil(b)).map(x=>x[1]);let temp=ix.map(i=>h.temperature_2m[i]).filter(Number.isFinite),feel=ix.map(i=>h.apparent_temperature[i]).filter(Number.isFinite),prob=ix.map(i=>h.precipitation_probability[i]).filter(Number.isFinite),codes=ix.map(i=>h.weather_code[i]);let p=prob.length?Math.max(...prob):null,c=codes.find(wet)??codes[0]??3;return {hasCode:codes.some(Number.isFinite),precip:ix.some(i=>h.precipitation?.[i]>0),windyFeel:Math.min(...ix.filter(i=>h.wind_speed_10m?.[i]>=winterWindKmh).map(i=>h.apparent_temperature[i]).filter(Number.isFinite)),feels:feel,temp:temp.length?round(Math.min(...temp))+' ~ '+round(Math.max(...temp)):'—',feel:feel.length?round(Math.min(...feel))+' ~ '+round(Math.max(...feel)):'—',p,c,rain:codes.some(wet)||(p!==null&&p>=50),cold:feel.some(v=>v<=5)}}
+function range(d,a,b){let h=d.hourly,ix=h.time.slice(0,24).map((t,i)=>[Number(t.slice(11,13)),i]).filter(([v])=>v>=Math.floor(a)&&v<=Math.ceil(b)).map(x=>x[1]);let temp=ix.map(i=>h.temperature_2m[i]).filter(Number.isFinite),feel=ix.map(i=>h.apparent_temperature[i]).filter(Number.isFinite),prob=ix.map(i=>h.precipitation_probability[i]).filter(Number.isFinite),codes=ix.map(i=>h.weather_code[i]);let p=prob.length?Math.max(...prob):null,c=codes.find(wet)??codes[0]??3;return {outdoor:outdoorConditions(h,ix),hasCode:codes.some(Number.isFinite),precip:ix.some(i=>h.precipitation?.[i]>0),windyFeel:Math.min(...ix.filter(i=>h.wind_speed_10m?.[i]>=winterWindKmh).map(i=>h.apparent_temperature[i]).filter(Number.isFinite)),feels:feel,temp:temp.length?round(Math.min(...temp))+' ~ '+round(Math.max(...temp)):'—',feel:feel.length?round(Math.min(...feel))+' ~ '+round(Math.max(...feel)):'—',p,c,rain:codes.some(wet)||(p!==null&&p>=50),cold:feel.some(v=>v<=5)}}
 function slot(d,label,time,a,b){let r=range(d,a,b);return '<div class="slot"><div><b>'+label+'</b><small>'+time+'</small></div><div class="ico">'+icon(r.c)+'</div><div class="right"><b>'+r.temp+'</b><small>체감 '+r.feel+' · '+(r.p===null?'강수 미확인':r.p+'%')+'</small><small>'+(r.rain?'우산 권장':r.cold?'패딩이나 코트':'가벼운 외출 준비')+'</small></div></div>'}
 function person(name,z,d,slots){return '<section><h2>'+name+' <small>'+z+'</small></h2>'+slots.map(s=>slot(d,...s)).join('')+'</section>'}
 
@@ -923,7 +948,7 @@ function refreshWeather(){
   return load();
 }
 function closeSettings(){$('settings').setAttribute('aria-expanded','false');$('day-switch').hidden=false;$('settings-panel').hidden=true;$('content').hidden=false}
-function point(d,t){if(!d)return null;let h=d.hourly,hour=Math.min(23,Math.round(t)),i=h.time.findIndex(time=>Number(time.slice(11,13))===hour);return {temp:h.temperature_2m[i],feel:h.apparent_temperature[i],p:h.precipitation_probability[i],c:h.weather_code[i],rainRate:h.precipitation?.[i],wind:h.wind_speed_10m?.[i]}}
+function point(d,t){if(!d)return null;let h=d.hourly,hour=Math.min(23,Math.round(t)),i=h.time.findIndex(time=>Number(time.slice(11,13))===hour);return {outdoor:outdoorConditions(h,[i]),temp:h.temperature_2m[i],feel:h.apparent_temperature[i],p:h.precipitation_probability[i],c:h.weather_code[i],rainRate:h.precipitation?.[i],wind:h.wind_speed_10m?.[i]}}
 function routineFor(i,date){
   const day=new Date(date+'T12:00:00+09:00').getUTCDay();
   const rows=weekly[i][day]||[];
@@ -945,12 +970,13 @@ function slotWeather(p,[label,start,end],byPlace){
   if(!x||!y)return null;
   const a=hour(start),b=atSchool?a:hour(end);
   const from=point(x,a),to=point(y,b);
-  const first=atSchool?{p:from.p,c:from.c,hasCode:Number.isFinite(from.c),precip:from.rainRate>0,windyFeel:from.wind>=winterWindKmh&&Number.isFinite(from.feel)?from.feel:Infinity,feels:[from.feel].filter(Number.isFinite)}:range(x,a,b);
+  const first=atSchool?{outdoor:from.outdoor,p:from.p,c:from.c,hasCode:Number.isFinite(from.c),precip:from.rainRate>0,windyFeel:from.wind>=winterWindKmh&&Number.isFinite(from.feel)?from.feel:Infinity,feels:[from.feel].filter(Number.isFinite)}:range(x,a,b);
   const last=atSchool?first:range(y,a,b);
   const probability=Math.max(first.p??-1,last.p??-1);
   const feels=[...first.feels,...last.feels];
   return {
     origin,dest,from,to,probability,
+    outdoor:combineOutdoorConditions([first.outdoor,last.outdoor]),
     partial:!feels.length||(probability<0&&!first.hasCode&&!last.hasCode&&!first.precip&&!last.precip),
     code:wet(first.c)?first.c:last.c,
     rain:first.precip||last.precip||wet(first.c)||wet(last.c)||probability>=[85,70,50,35,20][p.rain-1],
@@ -1401,6 +1427,29 @@ function airQualityMetric(label,value,fine){
 }
 
 function hourlyHomeStrip(h,observer){const now=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Seoul',hour:'2-digit',hourCycle:'h23'}).format(new Date())),date=today(),tomorrow=dateShift(date,1),indices=h.time.map((t,i)=>({t,i,hour:Number(t.slice(11,13)),day:t.slice(0,10)})).filter(x=>(x.day===date&&x.hour>=now)||x.day===tomorrow);if(!indices.length)return '';return '<div class="hours" tabindex="0" role="region" aria-label="시간대별 예보">'+indices.map(({i,hour,day})=>'<div class="hour'+(day===date&&hour===now?' current-hour':'')+(day===tomorrow&&hour===0?' midnight-hour':'')+'"><small>'+(day===date&&hour===now?'지금':day===tomorrow&&hour===0?'24시':hour+'시')+'</small><span>'+hourlyIcon(h,i,observer)+'</span><b>'+round(h.temperature_2m[i])+'</b><small>'+(h.precipitation_probability[i]==null?'—':h.precipitation_probability[i]+'%')+'</small>'+(day===tomorrow&&hour===0?'<small class="hour-next-day">내일 0시</small>':'')+'</div>').join('')+'</div>'}
+function preparationOuterwear(feel,windyFeel){
+  if(feel<=-5)return '롱패딩';
+  if(feel<=0)return '패딩';
+  if(feel<=5)return '경량패딩이나 두꺼운 코트';
+  if(feel<=9)return '플리스';
+  if(windyFeel<=20)return '바람막이';
+  if(feel<=13)return '재킷이나 후드집업';
+  if(feel<=17)return '가디건이나 맨투맨';
+  if(feel<=20)return '긴팔 티셔츠';
+  return '';
+}
+
+function weatherGear({rainLevel,snow,uv},rain,hot,winterHat){
+  return [
+    rainLevel>=2?'우비':rainLevel===1||(rain&&!snow)?'우산':'',
+    rainLevel>=3?'장화':'',
+    snow?'방수 방한화':'',
+    hot?'반팔 · 물병':'',
+    uv>=3?'선크림':'',
+    uv>=3&&!winterHat?'챙 있는 모자':''
+  ].filter(Boolean);
+}
+
 function winterPreparation(feel,windyFeel){
   return [
     feel<=0?'장갑':'',
@@ -1425,11 +1474,13 @@ function childPreparation(date,skip,byPlace){
     const hot=samples.some(w=>w.hot)||daytime?.feels.some(v=>v>=[33,30,28,26,24][profile.heat-1]);
     const coldOffset=(coldThresholds[profile.cold-1]??coldThresholds[2])-coldThresholds[2];
     const clothingFeel=minFeel-coldOffset;
-    const items=weatherAdvice({rain,cold:clothingFeel<=17,hot,minFeel:clothingFeel});
     const missing=routine.length?routeWeather.some(w=>!w||w.partial):
       !daytime||!daytime.feels.length||(daytime.p===null&&!daytime.hasCode&&!daytime.precip);
     const windyFeel=Math.min(daytime?.windyFeel??Infinity,...samples.map(w=>w.windyFeel))-coldOffset;
-    const summary=[...items,...winterPreparation(clothingFeel,windyFeel)].join(' · ')||
+    const outdoor=combineOutdoorConditions(daytime?[daytime.outdoor]:routeWeather.filter(Boolean).map(w=>w.outdoor));
+    const items=[preparationOuterwear(clothingFeel,windyFeel),...winterPreparation(clothingFeel,windyFeel),
+      ...weatherGear(outdoor,rain,hot,clothingFeel<=0||windyFeel<=5)];
+    const summary=items.filter(Boolean).join(' · ')||
       (missing?'예보 미확인':'별도 준비물 없어요');
     const label=typeof profile.prepName==='string'?profile.prepName.trim().slice(0,20):'';
     return '<div><dt>'+esc(label||role)+'</dt><dd>'+summary+'</dd></div>';

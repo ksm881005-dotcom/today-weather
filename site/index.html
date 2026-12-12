@@ -319,6 +319,9 @@ main>.family-tabs button[aria-selected="true"],#content .family-tabs button[aria
 #content .family-view-all,#content .family-event,#content .family-event-title{color:var(--sky-accent)}
 #content .family-event,#content .event-row{border-color:#d5e5f230}
 #content .family-card-heading small{opacity:1}
+#content .schedule-more{display:inline-flex;align-items:center;gap:5px;min-height:44px;margin:2px 0;padding:0 4px;background:transparent;color:var(--sky-accent);font-size:13px;font-weight:650}
+.schedule-more svg{width:13px;height:13px}
+.schedule-more[aria-expanded="true"] svg{transform:rotate(180deg)}
 </style></head><body><main><header><div class="header-top"><h1>오늘 어때</h1><div class="toolbar"><button id="header-calendar" type="button" aria-label="가족 캘린더" title="가족 캘린더"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 4h1m3 0h1m3 0h1m-9 3h1m3 0h1"/></svg></button><select id="mode" hidden aria-label="자동 일정"><option value="auto">자동 일정</option></select><button id="header-account" type="button" aria-label="계정" title="계정" aria-haspopup="dialog" aria-controls="shared-calendar-panel" hidden>
   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="9.2" r="2.6"/><path d="M6.6 18a5.5 5.5 0 0 1 10.8 0"/></svg>
 </button><button id="header-more" type="button" aria-label="더보기" title="더보기" aria-haspopup="dialog" aria-controls="header-menu">
@@ -1110,9 +1113,36 @@ function detailOccurrence(date,repeat){
 }
 function subjectText(e){return e.members.length===4?'가족 전체':e.members.map(i=>familyNames[i]).join(' · ')}
 function eventRow(e,date,showDate){let dd=daysBetween(today(),date),color=e.members.length===1?familyColors[e.members[0]]:'#d6a449';return '<button type="button" class="family-event-row" data-event-id="'+esc(e.id)+'" data-event-date="'+date+'">'+(showDate?'<span class="family-event-date"><small>'+Number(date.slice(5,7))+'월</small><b>'+Number(date.slice(8))+'</b><small>'+['일','월','화','수','목','금','토'][new Date(date+'T12:00:00Z').getUTCDay()]+'요일</small></span>':'')+'<span class="family-event-stripe" style="background:'+color+'"></span><span class="family-event-body"><b>'+esc(e.title)+'</b><small>'+esc(subjectText(e))+' · '+(e.allDay?'하루 종일':esc(e.start)+'~'+esc(e.end))+(e.repeat&&e.repeat!=='none'?' · '+esc(repeatSummary(e.repeat,e.date)):'')+'</small>'+(e.place?'<small>'+esc(e.place)+'</small>':'')+'</span>'+(showDate?'<small class="family-dd">'+(dd===0?'오늘':'D-'+dd)+'</small>':'')+'</button>'}
+const dailyScheduleLimit=3;
+const dailyScheduleExpanded={today:null,tomorrow:null};
+function dailyScheduleRows(events,date,day,emptyText){
+  if(!events.length)return '<p class="family-empty">'+emptyText+'</p>';
+  const row=event=>eventRow(event,date,false);
+  const visible=events.slice(0,dailyScheduleLimit).map(row).join('');
+  const remaining=events.slice(dailyScheduleLimit);
+  if(!remaining.length)return visible;
+  const id='schedule-extra-'+day;
+  const expanded=dailyScheduleExpanded[day]===date;
+  return visible+'<button type="button" class="schedule-more" data-schedule-day="'+day+'" data-schedule-date="'+date+
+    '" aria-controls="'+id+'" aria-expanded="'+expanded+'"><span>'+(expanded?'접기':'더보기 '+remaining.length+'개')+
+    '</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>'+
+    '<div id="'+id+'"'+(expanded?'':' hidden')+'>'+remaining.map(row).join('')+'</div>';
+}
+
+$('content').addEventListener('click',event=>{
+  const button=event.target.closest('[data-schedule-day]');
+  if(!button)return;
+  const extra=$(button.getAttribute('aria-controls'));
+  const expand=extra.hidden;
+  dailyScheduleExpanded[button.dataset.scheduleDay]=expand?button.dataset.scheduleDate:null;
+  extra.hidden=!expand;
+  button.setAttribute('aria-expanded',String(expand));
+  button.querySelector('span').textContent=expand?'접기':'더보기 '+extra.childElementCount+'개';
+});
+
 function familyCard(){
   if(window.familyCalendarSync?.restoring)return '<section><h2>공유 가족 일정</h2><p class="muted" role="status">일정을 불러오는 중입니다.</p></section>';
-  let t=today(),now=eventsAt(t),up=familyEvents.map(e=>({e,date:nextOccurrence(e,dateShift(t,1))})).filter(x=>x.date).sort((a,b)=>a.date.localeCompare(b.date)||String(a.e.start).localeCompare(String(b.e.start))).slice(0,3);return '<section class="family-calendar-card"><div class="family-dialog-head"><h2>'+(window.familyCalendarSync?.active?'공유 가족 일정':'우리 가족 일정')+'</h2></div><small class="family-group-title">오늘의 일정</small>'+(now.length?now.map(e=>eventRow(e,t,false)).join(''):'<p class="family-empty">오늘은 특별한 일정이 없어요.</p>')+(up.length?'<small class="family-group-title">다가오는 일정</small>'+up.map(x=>eventRow(x.e,x.date,true)).join(''):'')+'<button type="button" class="family-view-all" data-family-open>전체 일정 보기</button></section>'}
+  let t=today(),now=eventsAt(t),up=familyEvents.map(e=>({e,date:nextOccurrence(e,dateShift(t,1))})).filter(x=>x.date).sort((a,b)=>a.date.localeCompare(b.date)||String(a.e.start).localeCompare(String(b.e.start))).slice(0,3);return '<section class="family-calendar-card"><div class="family-dialog-head"><h2>'+(window.familyCalendarSync?.active?'공유 가족 일정':'우리 가족 일정')+'</h2></div><small class="family-group-title">오늘의 일정</small>'+dailyScheduleRows(now,t,'today','오늘은 특별한 일정이 없어요.')+(up.length?'<small class="family-group-title">다가오는 일정</small>'+up.map(x=>eventRow(x.e,x.date,true)).join(''):'')+'<button type="button" class="family-view-all" data-family-open>전체 일정 보기</button></section>'}
 let calendarFilter=-1;function filteredEvents(date){return eventsAt(date).filter(e=>calendarFilter<0||e.members.includes(calendarFilter))}function drawCalendar(){$('calendar-filter').innerHTML=['전체',...familyNames].map((n,i)=>'<button type="button" data-cal-filter="'+(i-1)+'" aria-pressed="'+(calendarFilter===i-1)+'">'+n+'</button>').join('');let [y,m]=calMonth.split('-').map(Number),first=calMonth+'-01',start=dateShift(first,-new Date(first+'T12:00:00Z').getUTCDay());$('cal-month').textContent=y+'년 '+m+'월';$('cal-grid').innerHTML=['일','월','화','수','목','금','토'].map(x=>'<small>'+x+'</small>').join('')+Array.from({length:42},(_,i)=>{let d=dateShift(start,i),es=filteredEvents(d),other=d.slice(0,7)!==calMonth;return '<button type="button" data-cal-date="'+d+'" class="'+(other?'other-month ':'')+(d===calDate?'selected-date ':'')+(d===today()?'today-date':'')+'" aria-label="'+d+' 일정 '+es.length+'개">'+Number(d.slice(8))+'<span class="cal-dots">'+es.slice(0,3).map(e=>'<i style="background:'+(e.members.length===1?familyColors[e.members[0]]:'#d6a449')+'"></i>').join('')+'</span></button>'}).join('');$('cal-selected').textContent=Number(calDate.slice(5,7))+'월 '+Number(calDate.slice(8))+'일 일정';$('cal-list').innerHTML=filteredEvents(calDate).map(e=>eventRow(e,calDate,false)).join('')||'<p class="family-empty">등록된 일정이 없어요.</p>'}
 $('calendar-filter').onclick=e=>{let b=e.target.closest('[data-cal-filter]');if(b){calendarFilter=Number(b.dataset.calFilter);drawCalendar()}};function openCalendar(){calendarTab('special');calDate=today();calMonth=calDate.slice(0,7);drawCalendar();if(!$('family-calendar-dialog').open)$('family-calendar-dialog').showModal()}
 function drawMembers(){$('fe-members').innerHTML=familyNames.map((n,i)=>'<button type="button" data-fe-member="'+i+'" aria-pressed="'+editMembers.includes(i)+'" style="--member-color:'+familyColors[i]+'">'+n+'</button>').join('');$('fe-all').setAttribute('aria-pressed',String(editMembers.length===4))}
@@ -1416,7 +1446,7 @@ function renderTomorrow(){
     out+='<p>'+(tomorrowOpen?'내일 예보 조회 중…':'내일 예보를 확인하지 못했어요.')+'</p>';
   }
   out+='</section>';
-  const calendar='<section><h2>내일의 가족 일정</h2>'+(window.familyCalendarSync?.restoring?'<p class="muted" role="status">공유 일정을 불러오는 중입니다.</p>':es.length?es.map(e=>eventRow(e,d,false)).join(''):'<p class="family-empty">특별한 일정이 없어요.</p>')+'<button type="button" data-family-open class="family-view-all">전체 일정 보기</button></section>';
+  const calendar='<section><h2>내일의 가족 일정</h2>'+(window.familyCalendarSync?.restoring?'<p class="muted" role="status">공유 일정을 불러오는 중입니다.</p>':dailyScheduleRows(es,d,'tomorrow','특별한 일정이 없어요.'))+'<button type="button" data-family-open class="family-view-all">전체 일정 보기</button></section>';
   let familyWeather='',details=null;
   if(wx){
     const h=wx.hourly,mode=$('mode').value,exception=events[d]?.type;

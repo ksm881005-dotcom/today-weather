@@ -181,12 +181,14 @@ html {
 .child-preparation {
   margin: var(--ui-card-gap) 0 0;
   border-block-start: 1px solid var(--ui-divider);
+  font-size: 1.0625rem;
+  line-height: 1.45;
 }
 .child-preparation > div {
   display: grid;
-  grid-template-columns: minmax(0, 4.5rem) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 5rem) minmax(0, 1fr);
   gap: var(--ui-card-gap);
-  padding-block: 10px;
+  padding-block: 12px;
   align-items: baseline;
   overflow-wrap: anywhere;
 }
@@ -197,9 +199,10 @@ html {
   padding-block-end: 0;
 }
 .child-preparation dt {
-  font-weight: 650;
+  font-size: 1.125rem;
+  font-weight: 700;
 }
 .child-preparation dd {
   margin: 0;
-  font-size: .875rem;
+  font-weight: 600;
 }

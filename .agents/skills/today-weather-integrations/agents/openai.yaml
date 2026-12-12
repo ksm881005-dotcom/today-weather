@@ -1,0 +1,4 @@
+interface:
+  display_name: "오늘 어때 외부 연동"
+  short_description: "날씨 API, 인증, 클라우드 데이터 연동을 검증합니다."
+  default_prompt: "$today-weather-integrations 스킬로 오늘과 내일 예보가 섞이는지 API 날짜 처리부터 확인해 줘."

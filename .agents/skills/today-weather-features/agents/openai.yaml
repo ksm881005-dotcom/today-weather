@@ -1,0 +1,4 @@
+interface:
+  display_name: "오늘 어때 기능 개발"
+  short_description: "가족 일정과 백업 등 앱 기능을 호환성을 지키며 개선합니다."
+  default_prompt: "$today-weather-features 스킬로 가족 일정에 매주 반복을 추가하고 기존 백업을 검증해 줘."

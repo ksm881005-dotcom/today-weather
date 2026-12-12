@@ -1,0 +1,4 @@
+interface:
+  display_name: "오늘 어때 화면 디자인"
+  short_description: "모바일 화면 구조와 아이콘, 인터랙션의 일관성을 점검합니다."
+  default_prompt: "$today-weather-ui 스킬로 상단 버튼과 설정 화면을 모바일에 맞게 정리해 줘."

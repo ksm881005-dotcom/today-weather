@@ -1,0 +1,4 @@
+interface:
+  display_name: "오늘 어때 오류 분석과 검증"
+  short_description: "증상을 재현하고 변경 범위에 맞는 회귀 검사를 수행합니다."
+  default_prompt: "$today-weather-verify 스킬로 새로고침 후 화면이 그대로인지 시험판과 공개 앱을 비교해 줘."

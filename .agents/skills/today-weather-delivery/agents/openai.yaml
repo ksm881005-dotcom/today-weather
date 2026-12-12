@@ -1,0 +1,4 @@
+interface:
+  display_name: "오늘 어때 배포와 인수인계"
+  short_description: "GitHub 브랜치, 배포, 환경 간 인수인계와 결과 보고를 관리합니다."
+  default_prompt: "$today-weather-delivery 스킬로 검토 브랜치 배포를 확인하고 이어서 할 일을 기록해 줘."

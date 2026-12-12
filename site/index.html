@@ -822,7 +822,7 @@ function initWeek(){weekDraft=clone(weekly[editFamily]);schoolDraft=clone(school
 const hour=t=>{const [h,m]=t.split(':').map(Number);return h+m/60}, options=(selected)=>places.map((p,i)=>'<option value="'+i+'" '+(i===selected?'selected':'')+'>'+p.name+'</option>').join(''), levels=(n)=>['매우 낮음','낮음','보통','높음','매우 높음'].map((v,i)=>'<option value="'+(i+1)+'" '+(n===i+1?'selected':'')+'>'+v+'</option>').join('');
 function saveLocal(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true}catch{return false}}
 function schoolFields(){return '<div class="school-schedule"><h2>요일별 학교·학원 일정</h2><p class="muted">하교는 학교 종료 시각, 학원은 수업 시작 시각이에요.</p>'+[1,2,3,4,5].map(d=>'<div class="school-day"><b>'+['','월요일','화요일','수요일','목요일','금요일'][d]+'</b>'+schoolSchedule[d].map((r,j)=>'<label class="school-time"><span>'+r[0]+'</span><input type="time" id="school-'+d+'-'+j+'" value="'+r[1]+'" required></label>').join('')+'</div>').join('')+'</div>'}
-function editProfile(){let p=profiles[editFamily];$('settings-tabs').innerHTML=names.map((n,i)=>'<button type="button" data-edit="'+i+'" aria-selected="'+(i===editFamily)+'">'+n+'</button>').join('');$('settings-form').innerHTML='<label>출발지<select id="home-place">'+options(p.home)+'</select></label><label>근무지 / 학교<select id="work-place">'+options(p.work)+'</select></label>'+['cold','heat','rain'].map((k,i)=>'<label>'+['추위 민감도','더위 민감도','비 민감도'][i]+'<select id="sens-'+k+'">'+levels(p[k])+'</select></label>').join('')+'<div class="setting-actions"><button type="submit" class="primary">저장</button><button type="button" id="reset-profile">기본값 복원</button></div>'}
+function editProfile(){let p=profiles[editFamily];$('settings-tabs').innerHTML=names.map((n,i)=>'<button type="button" data-edit="'+i+'" aria-selected="'+(i===editFamily)+'">'+n+'</button>').join('');$('settings-form').innerHTML=(editFamily>=2?'<label>준비물에 표시할 이름<input id="prep-name" type="text" maxlength="20" value="'+esc(typeof p.prepName==='string'?p.prepName:'')+'" placeholder="'+names[editFamily]+'"></label>':'')+'<label>출발지<select id="home-place">'+options(p.home)+'</select></label><label>근무지 / 학교<select id="work-place">'+options(p.work)+'</select></label>'+['cold','heat','rain'].map((k,i)=>'<label>'+['추위 민감도','더위 민감도','비 민감도'][i]+'<select id="sens-'+k+'">'+levels(p[k])+'</select></label>').join('')+'<div class="setting-actions"><button type="submit" class="primary">저장</button><button type="button" id="reset-profile">기본값 복원</button></div>'}
 function showEvents(){ $('event-list').innerHTML=Object.keys(events).sort().filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)).map(k=>'<div class="event-row"><span>'+k+' · '+({off:'휴무',work:'출근',outing:'외출'}[events[k].type]||'일정')+(events[k].type==='outing'?' · '+(places[events[k].zone]?.name||'지역 미확인'):'')+'</span><button type="button" data-remove="'+k+'">삭제</button></div>').join('')||'<p class="muted">저장된 일정이 없습니다.</p>'}
 function openSettings(){$('settings').setAttribute('aria-expanded','true');$('day-switch').hidden=true;editFamily=activeFamily;editProfile();$('settings-panel').hidden=false;$('content').hidden=true;$('settings-panel').scrollIntoView({block:'start'})}
 let todayNeedsRefresh=false;
@@ -839,7 +839,9 @@ function routineFor(i,date){
   const day=new Date(date+'T12:00:00+09:00').getUTCDay();
   const rows=weekly[i][day]||[];
   if(i!==2||!rows.length)return rows;
-  return [...rows.filter(([label])=>label==='등교'),...(schoolSchedule[day]||[]).slice().sort((a,b)=>a[1].localeCompare(b[1]))];
+  const school=schoolSchedule[day]||[];
+  return [...rows.filter(([label])=>!school.some(([extra])=>extra===label)),...school]
+    .sort((a,b)=>a[1].localeCompare(b[1]));
 }
 
 function slotWeather(p,[label,start,end],byPlace){
@@ -909,7 +911,7 @@ function personalized(i,date=today(),byPlace=weatherByPlace){
 }
 $('settings').onclick=openSettings;
 $('close-settings').onclick=()=>{closeSettings();$('settings').focus()};$('settings-tabs').onclick=e=>{let t=e.target.closest('[data-edit]');if(t){editFamily=Number(t.dataset.edit);editProfile()}};
-$('settings-form').addEventListener('submit',e=>{e.preventDefault();let p=clone(profiles[editFamily]);p.home=Number($('home-place').value);p.work=Number($('work-place').value);for(let k of ['cold','heat','rain'])p[k]=Number($('sens-'+k).value);profiles[editFamily]=p;$('save-status').textContent=saveLocal('tw-profiles-v1',profiles)?'설정 저장 완료':'저장 실패';refreshWeather()});
+$('settings-form').addEventListener('submit',e=>{e.preventDefault();let p=clone(profiles[editFamily]);p.home=Number($('home-place').value);p.work=Number($('work-place').value);for(let k of ['cold','heat','rain'])p[k]=Number($('sens-'+k).value);if(editFamily>=2)p.prepName=$('prep-name').value.trim();profiles[editFamily]=p;$('save-status').textContent=saveLocal('tw-profiles-v1',profiles)?'설정 저장 완료':'저장 실패';refreshWeather()});
 $('settings-form').addEventListener('click',e=>{if(e.target.id==='reset-profile'&&confirm('지역 및 날씨 민감도를 기본값으로 복원할까요?')){profiles[editFamily]=clone(defaults[editFamily]);saveLocal('tw-profiles-v1',profiles);editProfile();refreshWeather()}});
 function routineMessage(t){$('routine-status').textContent=t}
 function openRoutine(i){editFamily=i;initWeek();$('routine-tabs').innerHTML=names.map((n,j)=>'<button type="button" data-routine-family="'+j+'" aria-selected="'+(i===j)+'">'+n+'</button>').join('');drawWeek();routineMessage('')}
@@ -1238,6 +1240,28 @@ function airQualityMetric(label,value,fine){
 }
 
 function hourlyHomeStrip(h,observer){const now=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Seoul',hour:'2-digit',hourCycle:'h23'}).format(new Date())),date=today(),tomorrow=dateShift(date,1),indices=h.time.map((t,i)=>({t,i,hour:Number(t.slice(11,13)),day:t.slice(0,10)})).filter(x=>(x.day===date&&x.hour>=now)||x.day===tomorrow);if(!indices.length)return '';return '<div class="hours" tabindex="0" role="region" aria-label="시간대별 예보">'+indices.map(({i,hour,day})=>'<div class="hour'+(day===date&&hour===now?' current-hour':'')+(day===tomorrow&&hour===0?' midnight-hour':'')+'"><small>'+(day===date&&hour===now?'지금':day===tomorrow&&hour===0?'24시':hour+'시')+'</small><span>'+hourlyIcon(h,i,observer)+'</span><b>'+round(h.temperature_2m[i])+'</b><small>'+(h.precipitation_probability[i]==null?'—':h.precipitation_probability[i]+'%')+'</small>'+(day===tomorrow&&hour===0?'<small class="hour-next-day">내일 0시</small>':'')+'</div>').join('')+'</div>'}
+function childPreparation(date,skip,byPlace){
+  const rows=names.slice(2).map((role,index)=>{
+    const i=index+2,profile=profiles[i];
+    const routine=skip||isOnLeave(i,date)?[]:routineFor(i,date);
+    const routeWeather=routine.map(row=>slotWeather(profile,row,byPlace));
+    const samples=routeWeather.filter(w=>w&&!w.partial);
+    const home=byPlace[profile.home];
+    const daytime=!routine.length&&home?range(home,7,20):null;
+    const minFeel=Math.min(...(daytime?.feels??[]),...samples.map(w=>w.minFeel).filter(Number.isFinite));
+    const rain=samples.some(w=>w.rain)||(daytime&&(daytime.precip||wet(daytime.c)||
+      (daytime.p!==null&&daytime.p>=[85,70,50,35,20][profile.rain-1])));
+    const hot=samples.some(w=>w.hot)||daytime?.feels.some(v=>v>=[33,30,28,26,24][profile.heat-1]);
+    const items=weatherAdvice({rain,cold:minFeel<=17,hot,minFeel});
+    const missing=routine.length?routeWeather.some(w=>!w||w.partial):
+      !daytime||!daytime.feels.length||(daytime.p===null&&!daytime.hasCode&&!daytime.precip);
+    const summary=items.join(' · ')||(missing?'예보 미확인':'별도 준비물 없어요');
+    const label=typeof profile.prepName==='string'?profile.prepName.trim().slice(0,20):'';
+    return '<div><dt>'+esc(label||role)+'</dt><dd>'+summary+'</dd></div>';
+  });
+  return '<dl class="child-preparation">'+rows.join('')+'</dl>';
+}
+
 function familyWeatherPanel(date,byPlace){
   return '<nav class="family-tabs four-members" role="tablist" aria-label="가족별 날씨">'+names.map((name,i)=>'<button type="button" role="tab" id="family-tab-'+i+'" aria-controls="family-panel" aria-selected="'+(activeFamily===i)+'" data-family="'+i+'">'+name+'</button>').join('')+'</nav><div id="family-panel" role="tabpanel" aria-labelledby="family-tab-'+activeFamily+'">'+personalized(activeFamily,date,byPlace)+'</div>';
 }
@@ -1251,7 +1275,7 @@ const airNow=airQualityAt(air,today()+'T'+airHour);
 const airPlace=baseWeatherPoint?.name??baseName;
 let out='<section class="hero"><div class="hero-location"><h2>'+esc(heroLabel)+'</h2>'+gpsButton+'</div>'+currentHeroWeather(hero)+airQualitySummary(airNow,current?airPlace:'')+weatherDetailsButton+(gpsNote?'<small class="gps-note">'+gpsNote+'</small>':'')+'</section>';
 const prep=[any?'☂️ 우산 권장':'',coolWeatherClothing(minFeel),(Number.isFinite(fine)&&fine>35)||(Number.isFinite(pm)&&pm>80)?'😷 보건용 마스크 고려':''].filter(Boolean);
-out+='<section><h2>오늘의 준비물</h2>'+(prep.length?'<div class="chips">'+prep.map(item=>'<span class="chip">'+item+'</span>').join('')+'</div>':'<div class="note">오늘은 별도로 권장하는 준비물이 없어요.</div>')+'</section>';
+out+='<section><h2>오늘의 준비물</h2>'+(prep.length?'<div class="chips">'+prep.map(item=>'<span class="chip">'+item+'</span>').join('')+'</div>':'<div class="note">오늘은 별도로 권장하는 준비물이 없어요.</div>')+childPreparation(today(),rest,weatherByPlace)+'</section>';
 out+=familyCard();
 if(!rest)out+=familyWeatherPanel(today(),weatherByPlace);
 const advice=current?homeWeatherAdvice(hero,null,null):homeNote;
@@ -1314,7 +1338,7 @@ function tomorrowPreparation(date,home,skip,pm,fine){
     !Number.isFinite(pm)||!Number.isFinite(fine)||routes.some(r=>!r.air||r.air.partial)?'일부 대기질 예보':''
   ].filter(Boolean);
   const text=advice.join(' · ')||(missing.length?'확인된 예보에서 권장 준비물 없음':'별도 권장 준비물 없음');
-  return '<section><h2>내일의 준비물</h2><div class="note">'+text+'</div>'+(missing.length?'<p class="muted">'+missing.join(' · ')+' 미확인</p>':'')+'</section>';
+  return '<section><h2>내일의 준비물</h2><div class="note">'+text+'</div>'+(missing.length?'<p class="muted">'+missing.join(' · ')+' 미확인</p>':'')+childPreparation(date,skip,tomorrowByPlace)+'</section>';
 }
 
 function renderTomorrow(){
@@ -1361,16 +1385,18 @@ async function fetchTomorrow(){
   tomorrowHoliday=null;
   renderTomorrow();
   try{
-    const ids=[...new Set([0,...profiles.flatMap((p,i)=>isOnLeave(i,d)||!routineFor(i,d).length?[]:[p.home,p.work])])];
+    const routePlaces=profiles.flatMap((p,i)=>isOnLeave(i,d)||!routineFor(i,d).length?[]:[p.home,p.work]);
+    const airPlaces=[...new Set([0,...routePlaces])];
+    const ids=[...new Set([...airPlaces,...profiles.slice(2).map(p=>p.home)])];
     const [forecasts,air,holidays]=await Promise.all([
       Promise.all(ids.map(i=>forecast(places[i],2).catch(()=>null))),
-      Promise.all(ids.map(i=>aq(places[i],2).catch(()=>null))),
+      Promise.all(airPlaces.map(i=>aq(places[i],2).catch(()=>null))),
       get('https://date.nager.at/api/v3/PublicHolidays/'+d.slice(0,4)+'/KR').catch(()=>null)
     ]);
     if(token!==tomorrowToken)return;
     tomorrowByPlace=Object.fromEntries(ids.map((i,k)=>[i,wxForDate(forecasts[k],d)]));
     tomorrowData=tomorrowByPlace[0];
-    tomorrowAirByPlace=Object.fromEntries(ids.map((i,k)=>[i,air[k]]));
+    tomorrowAirByPlace=Object.fromEntries(airPlaces.map((i,k)=>[i,air[k]]));
     tomorrowHoliday=Array.isArray(holidays)?holidays.some(x=>x.date===d):null;
     tomorrowLoadedDate=d;
   }catch{
@@ -1481,7 +1507,7 @@ $('header-location').addEventListener('click',flDrawZones);$('fl-person').addEve
 
 // Local export/import, no credentials or location history transferred.
 const backupKeys=['tw-profiles-v1','tw-events-v1','tw-weekly-v1','tw-school-week-v1',familyKey,'tw-inapp-enabled-v1'];
-function validBackup(key,v){const time=x=>typeof x==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(x);const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);const rows=x=>Array.isArray(x)&&x.length<=100&&x.every(r=>Array.isArray(r)&&r.length>=2&&r.length<=3&&typeof r[0]==='string'&&r[0].length<=100&&time(r[1])&&(r.length===2||r[2]===''||time(r[2])));const week=x=>obj(x)&&Object.entries(x).every(([k,r])=>/^[0-6]$/.test(k)&&rows(r));if(key==='tw-family-calendar-v1')return Array.isArray(v)&&v.length<=5000&&new Set(v.map(e=>e?.id)).size===v.length&&v.every(e=>obj(e)&&typeof e.id==='string'&&e.id.length<=150&&typeof e.title==='string'&&e.title.length<=100&&validCalendarDate(e.date)&&typeof e.allDay==='boolean'&&(e.allDay?(e.start===''||time(e.start))&&(e.end===''||time(e.end)):time(e.start)&&time(e.end)&&e.start<e.end)&&Array.isArray(e.members)&&e.members.length>0&&e.members.every(i=>Number.isInteger(i)&&i>=0&&i<4)&&Object.hasOwn(repeatLabels,e.repeat)&&(!e.weatherGeo||(obj(e.weatherGeo)&&typeof e.weatherGeo.name==='string'&&Number.isFinite(e.weatherGeo.lat)&&Math.abs(e.weatherGeo.lat)<=90&&Number.isFinite(e.weatherGeo.lon)&&Math.abs(e.weatherGeo.lon)<=180)));if(key==='tw-profiles-v1')return Array.isArray(v)&&(v.length===3||v.length===defaults.length)&&v.every(p=>obj(p)&&Number.isInteger(p.home)&&!!places[p.home]&&Number.isInteger(p.work)&&!!places[p.work]&&['rain','cold','heat'].every(k=>Number.isInteger(p[k])&&p[k]>=1&&p[k]<=5));if(key==='tw-weekly-v1')return Array.isArray(v)&&(v.length===3||v.length===defaults.length)&&v.every(week);if(key==='tw-school-week-v1')return week(v);if(key==='tw-events-v1')return obj(v)&&Object.entries(v).every(([d,e])=>validCalendarDate(d)&&obj(e)&&['off','work','outing'].includes(e.type)&&(e.type!=='outing'||Number.isInteger(e.zone)&&!!places[e.zone]));return typeof v==='boolean'}
+function validBackup(key,v){const time=x=>typeof x==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(x);const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);const rows=x=>Array.isArray(x)&&x.length<=100&&x.every(r=>Array.isArray(r)&&r.length>=2&&r.length<=3&&typeof r[0]==='string'&&r[0].length<=100&&time(r[1])&&(r.length===2||r[2]===''||time(r[2])));const week=x=>obj(x)&&Object.entries(x).every(([k,r])=>/^[0-6]$/.test(k)&&rows(r));if(key==='tw-family-calendar-v1')return Array.isArray(v)&&v.length<=5000&&new Set(v.map(e=>e?.id)).size===v.length&&v.every(e=>obj(e)&&typeof e.id==='string'&&e.id.length<=150&&typeof e.title==='string'&&e.title.length<=100&&validCalendarDate(e.date)&&typeof e.allDay==='boolean'&&(e.allDay?(e.start===''||time(e.start))&&(e.end===''||time(e.end)):time(e.start)&&time(e.end)&&e.start<e.end)&&Array.isArray(e.members)&&e.members.length>0&&e.members.every(i=>Number.isInteger(i)&&i>=0&&i<4)&&Object.hasOwn(repeatLabels,e.repeat)&&(!e.weatherGeo||(obj(e.weatherGeo)&&typeof e.weatherGeo.name==='string'&&Number.isFinite(e.weatherGeo.lat)&&Math.abs(e.weatherGeo.lat)<=90&&Number.isFinite(e.weatherGeo.lon)&&Math.abs(e.weatherGeo.lon)<=180)));if(key==='tw-profiles-v1')return Array.isArray(v)&&(v.length===3||v.length===defaults.length)&&v.every(p=>obj(p)&&Number.isInteger(p.home)&&!!places[p.home]&&Number.isInteger(p.work)&&!!places[p.work]&&(p.prepName===undefined||(typeof p.prepName==='string'&&p.prepName.length<=20))&&['rain','cold','heat'].every(k=>Number.isInteger(p[k])&&p[k]>=1&&p[k]<=5));if(key==='tw-weekly-v1')return Array.isArray(v)&&(v.length===3||v.length===defaults.length)&&v.every(week);if(key==='tw-school-week-v1')return week(v);if(key==='tw-events-v1')return obj(v)&&Object.entries(v).every(([d,e])=>validCalendarDate(d)&&obj(e)&&['off','work','outing'].includes(e.type)&&(e.type!=='outing'||Number.isInteger(e.zone)&&!!places[e.zone]));return typeof v==='boolean'}
 function mergeLegacyBackup(key,value){
   // Older backups don't contain the fourth profile. Keep its current settings.
   if(!Array.isArray(value)||value.length!==3)return value;

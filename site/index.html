@@ -853,7 +853,8 @@ function saveLocal(key,value){try{localStorage.setItem(key,JSON.stringify(value)
 function schoolFields(){return '<div class="school-schedule"><h2>요일별 학교·학원 일정</h2><p class="muted">하교는 학교 종료 시각, 학원은 수업 시작 시각이에요.</p>'+[1,2,3,4,5].map(d=>'<div class="school-day"><b>'+['','월요일','화요일','수요일','목요일','금요일'][d]+'</b>'+schoolSchedule[d].map((r,j)=>'<label class="school-time"><span>'+r[0]+'</span><input type="time" id="school-'+d+'-'+j+'" value="'+r[1]+'" required></label>').join('')+'</div>').join('')+'</div>'}
 function editProfile(){let p=profiles[editFamily];$('settings-tabs').innerHTML=names.map((n,i)=>'<button type="button" data-edit="'+i+'" aria-selected="'+(i===editFamily)+'">'+n+'</button>').join('');$('settings-form').innerHTML=(editFamily>=2?'<label>준비물에 표시할 이름<input id="prep-name" type="text" maxlength="20" value="'+esc(typeof p.prepName==='string'?p.prepName:'')+'" placeholder="'+names[editFamily]+'"></label>':'')+'<label>출발지<select id="home-place">'+options(p.home)+'</select></label><label>근무지 / 학교<select id="work-place">'+options(p.work)+'</select></label>'+['cold','heat','rain'].map((k,i)=>'<label>'+['추위 민감도','더위 민감도','비 민감도'][i]+'<select id="sens-'+k+'">'+levels(p[k])+'</select></label>').join('')+(editFamily>=2?'<button type="button" id="apply-child-sensitivity">아이 기본 민감도 적용</button>':'')+'<div class="setting-actions"><button type="submit" class="primary">저장</button><button type="button" id="reset-profile">기본값 복원</button></div>'}
 function showEvents(){ $('event-list').innerHTML=Object.keys(events).sort().filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)).map(k=>'<div class="event-row"><span>'+k+' · '+({off:'휴무',work:'출근',outing:'외출'}[events[k].type]||'일정')+(events[k].type==='outing'?' · '+(places[events[k].zone]?.name||'지역 미확인'):'')+'</span><button type="button" data-remove="'+k+'">삭제</button></div>').join('')||'<p class="muted">저장된 일정이 없습니다.</p>'}
-function openSettings(){$('settings').setAttribute('aria-expanded','true');$('day-switch').hidden=true;editFamily=activeFamily;editProfile();$('settings-panel').hidden=false;$('content').hidden=true;$('settings-panel').scrollIntoView({block:'start'})}
+let settingsReturnFocus;
+function openSettings(member=activeFamily,trigger=$('settings')){settingsReturnFocus=trigger;$('settings').setAttribute('aria-expanded','true');$('day-switch').hidden=true;editFamily=member;editProfile();$('settings-panel').hidden=false;$('content').hidden=true;$('settings-panel').scrollIntoView({block:'start'})}
 let todayNeedsRefresh=false;
 function refreshWeather(){
   if(previewDay===1){
@@ -942,8 +943,8 @@ function personalized(i,date=today(),byPlace=weatherByPlace){
   const risk=wx&&wy&&temperatures.length?'<div class="risk"><span>개인 맞춤 날씨 주의도</span><strong>'+score+'/100</strong></div><div class="risk-track"><i style="width:'+score+'%"></i></div><small>강수·체감온도·민감도를 반영한 베타 참고 지표 (공식 특보 아님)</small>':'';
   return title+'<small>'+places[p.home].name+' ↔ '+places[p.work].name+'</small></div>'+rows.map(row=>renderSlot(p,row,byPlace)).join('')+risk+'</section>';
 }
-$('settings').onclick=openSettings;
-$('close-settings').onclick=()=>{closeSettings();$('settings').focus()};$('settings-tabs').onclick=e=>{let t=e.target.closest('[data-edit]');if(t){editFamily=Number(t.dataset.edit);editProfile()}};
+$('settings').onclick=()=>openSettings();
+$('close-settings').onclick=()=>{closeSettings();(settingsReturnFocus?.isConnected?settingsReturnFocus:$('settings')).focus()};$('settings-tabs').onclick=e=>{let t=e.target.closest('[data-edit]');if(t){editFamily=Number(t.dataset.edit);editProfile()}};
 $('settings-form').addEventListener('submit',e=>{e.preventDefault();let p=clone(profiles[editFamily]);p.home=Number($('home-place').value);p.work=Number($('work-place').value);for(let k of ['cold','heat','rain'])p[k]=Number($('sens-'+k).value);if(editFamily>=2)p.prepName=$('prep-name').value.trim();profiles[editFamily]=p;$('save-status').textContent=saveLocal('tw-profiles-v1',profiles)?'설정 저장 완료':'저장 실패';refreshWeather()});
 $('settings-form').addEventListener('click',e=>{
   if(e.target.id==='apply-child-sensitivity'){
@@ -1320,9 +1321,9 @@ function winterPreparation(feel,windyFeel){
   ].filter(Boolean);
 }
 
-function childPreparation(date,skip,byPlace){
-  const rows=names.slice(2).map((role,index)=>{
-    const i=index+2,profile=profiles[i];
+function familyPreparation(date,skip,byPlace){
+  const rows=names.map((role,i)=>{
+    const profile=profiles[i];
     const routine=skip||isOnLeave(i,date)?[]:routineFor(i,date);
     const routeWeather=routine.map(row=>slotWeather(profile,row,byPlace));
     const samples=routeWeather.filter(w=>w&&!w.partial);
@@ -1342,10 +1343,14 @@ function childPreparation(date,skip,byPlace){
       ...weatherGear(outdoor,rain,hot,clothingFeel<=0||windyFeel<=5)];
     const summary=items.filter(Boolean).join(' · ')||
       (missing?'예보 미확인':'별도 준비물 없어요');
-    const label=typeof profile.prepName==='string'?profile.prepName.trim().slice(0,20):'';
-    return '<div><dt>'+esc(label||role)+'</dt><dd>'+summary+'</dd></div>';
+    const hosiery=i===1&&clothingFeel<=14
+      ?'<small class="preparation-option">치마나 원피스에는 '+(clothingFeel<=3?'기모 스타킹':'스타킹')+'도 좋아요.</small>':'';
+    const name=typeof profile.prepName==='string'?profile.prepName.trim().slice(0,20):'';
+    const label=i<2?esc(role):name?esc(name):
+      '<button type="button" data-prep-name="'+i+'" aria-label="'+esc(role)+'의 준비물 이름 설정">이름 설정</button>';
+    return '<div><dt>'+label+'</dt><dd>'+summary+hosiery+'</dd></div>';
   });
-  return '<dl class="child-preparation">'+rows.join('')+'</dl>';
+  return '<dl class="family-preparation">'+rows.join('')+'</dl>';
 }
 
 function familyWeatherPanel(date,byPlace){
@@ -1361,7 +1366,7 @@ const airNow=airQualityAt(air,today()+'T'+airHour);
 const airPlace=baseWeatherPoint?.name??baseName;
 let out='<section class="hero"><div class="hero-location"><h2>'+esc(heroLabel)+'</h2>'+gpsButton+'</div>'+currentHeroWeather(hero)+airQualitySummary(airNow,current?airPlace:'')+weatherDetailsButton+(gpsNote?'<small class="gps-note">'+gpsNote+'</small>':'')+'</section>';
 const prep=[any?'☂️ 우산 권장':'',coolWeatherClothing(minFeel),(Number.isFinite(fine)&&fine>35)||(Number.isFinite(pm)&&pm>80)?'😷 보건용 마스크 고려':''].filter(Boolean);
-out+='<section><h2>오늘의 준비물</h2>'+(prep.length?'<div class="chips">'+prep.map(item=>'<span class="chip">'+item+'</span>').join('')+'</div>':'<div class="note">오늘은 별도로 권장하는 준비물이 없어요.</div>')+childPreparation(today(),rest,weatherByPlace)+'</section>';
+out+='<section><h2>오늘의 준비물</h2><h3 class="preparation-common">공통</h3>'+(prep.length?'<div class="chips">'+prep.map(item=>'<span class="chip">'+item+'</span>').join('')+'</div>':'<div class="note">오늘은 별도로 권장하는 준비물이 없어요.</div>')+familyPreparation(today(),rest,weatherByPlace)+'</section>';
 out+=familyCard();
 if(!rest)out+=familyWeatherPanel(today(),weatherByPlace);
 const advice=current?homeWeatherAdvice(hero,null,null):homeNote;
@@ -1424,7 +1429,7 @@ function tomorrowPreparation(date,home,skip,pm,fine){
     !Number.isFinite(pm)||!Number.isFinite(fine)||routes.some(r=>!r.air||r.air.partial)?'일부 대기질 예보':''
   ].filter(Boolean);
   const text=advice.join(' · ')||(missing.length?'확인된 예보에서 권장 준비물 없음':'별도 권장 준비물 없음');
-  return '<section><h2>내일의 준비물</h2><div class="note">'+text+'</div>'+(missing.length?'<p class="muted">'+missing.join(' · ')+' 미확인</p>':'')+childPreparation(date,skip,tomorrowByPlace)+'</section>';
+  return '<section><h2>내일의 준비물</h2><h3 class="preparation-common">공통</h3><div class="note">'+text+'</div>'+(missing.length?'<p class="muted">'+missing.join(' · ')+' 미확인</p>':'')+familyPreparation(date,skip,tomorrowByPlace)+'</section>';
 }
 
 function renderTomorrow(){
@@ -1473,7 +1478,7 @@ async function fetchTomorrow(){
   try{
     const routePlaces=profiles.flatMap((p,i)=>isOnLeave(i,d)||!routineFor(i,d).length?[]:[p.home,p.work]);
     const airPlaces=[...new Set([0,...routePlaces])];
-    const ids=[...new Set([...airPlaces,...profiles.slice(2).map(p=>p.home)])];
+    const ids=[...new Set([...airPlaces,...profiles.map(p=>p.home)])];
     const [forecasts,air,holidays]=await Promise.all([
       Promise.all(ids.map(i=>forecast(places[i],2).catch(()=>null))),
       Promise.all(airPlaces.map(i=>aq(places[i],2).catch(()=>null))),
@@ -1501,7 +1506,14 @@ for(const id of ['fe-weather-zone','fe-date','fe-repeat','fe-start','fe-end','fe
 function checkInAppReminders(){if(!read('tw-inapp-enabled-v1',true))return;let now=Date.now(),t=today(),seen=read('tw-inapp-reminded-v1',{}),due=[];for(let d of [t,dateShift(t,1)])for(let e of eventsAt(d)){if(!Number.isFinite(e.remind)||e.remind<0)continue;let at=Date.parse(d+'T'+(e.allDay?'09:00':e.start)+':00+09:00'),trigger=at-e.remind*60000,key=e.id+'-'+d+'-'+e.remind;if(now>=trigger&&now<=at+900000&&!seen[key]){seen[key]=true;due.push(e.title+' · '+dateLabelShort(d)+' '+(e.allDay?'하루 종일':e.start))}}if(due.length){saveLocal('tw-inapp-reminded-v1',seen);$('reminder-notice').textContent=due.join(' / ');$('reminder-notice').hidden=false}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkInAppReminders()});setInterval(checkInAppReminders,60000);checkInAppReminders();
 
-$('content').addEventListener('click',e=>{if(e.target.closest('[data-gps]')){requestGps();return}const tab=e.target.closest('[data-family]');if(!tab)return;activeFamily=Number(tab.dataset.family);if(previewDay===1)renderTomorrow();else render();$('family-tab-'+activeFamily)?.focus({preventScroll:true})});
+$('content').addEventListener('click',e=>{
+  const nameButton=e.target.closest('[data-prep-name]');
+  if(nameButton){
+    openSettings(Number(nameButton.dataset.prepName),nameButton);
+    $('prep-name').focus();
+    return;
+  }
+  if(e.target.closest('[data-gps]')){requestGps();return}const tab=e.target.closest('[data-family]');if(!tab)return;activeFamily=Number(tab.dataset.family);if(previewDay===1)renderTomorrow();else render();$('family-tab-'+activeFamily)?.focus({preventScroll:true})});
 $('mode').onchange=refreshWeather;
 function weatherRefreshBusy(){
   return previewDay===1 ? tomorrowOpen : $('refresh').disabled;

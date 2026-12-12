@@ -177,3 +177,29 @@ main > header .toolbar button > svg { width: var(--ui-icon); height: var(--ui-ic
 html {
   overscroll-behavior-y: none;
 }
+
+.child-preparation {
+  margin: var(--ui-card-gap) 0 0;
+  border-block-start: 1px solid var(--ui-divider);
+}
+.child-preparation > div {
+  display: grid;
+  grid-template-columns: minmax(0, 4.5rem) minmax(0, 1fr);
+  gap: var(--ui-card-gap);
+  padding-block: 10px;
+  align-items: baseline;
+  overflow-wrap: anywhere;
+}
+.child-preparation > div + div {
+  border-block-start: 1px solid var(--ui-divider);
+}
+.child-preparation > div:last-child {
+  padding-block-end: 0;
+}
+.child-preparation dt {
+  font-weight: 650;
+}
+.child-preparation dd {
+  margin: 0;
+  font-size: .875rem;
+}

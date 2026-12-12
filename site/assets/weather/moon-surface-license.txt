@@ -1,6 +1,6 @@
 Moon surface icon
 
-Orthographic rendering derived from examples/textures/planets/moon_1024.jpg
+Directionally lit orthographic renderings derived from examples/textures/planets/moon_1024.jpg
 in three.js.
 Source: https://github.com/mrdoob/three.js/blob/dev/examples/textures/planets/moon_1024.jpg
 

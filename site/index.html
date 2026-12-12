@@ -137,9 +137,6 @@ header{gap:8px}header>div:first-child{min-width:0;flex:1}header .toolbar{align-i
 .settings-menu .settings-menu-row+.settings-menu-row{border-top:1px solid #91a7bc40}
 .settings-menu-icon{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:#e5eff9;color:#376b9a}
 .settings-menu-icon svg{width:21px;height:21px}
-#header-menu .settings-menu{margin:0}
-#header-menu .settings-menu-row{grid-template-columns:36px minmax(0,1fr)}
-#header-menu .settings-menu-row:disabled{opacity:.55}
 .settings-menu-chevron{width:18px;height:18px;color:#57758e}
 .settings-menu-row span,.settings-subpage p,.notification-option small{word-break:keep-all}
 #profile-settings-title{margin:0;font-size:16px;font-weight:650}
@@ -324,12 +321,17 @@ main>.family-tabs button[aria-selected="true"],#content .family-tabs button[aria
 #content .schedule-more{display:inline-flex;align-items:center;gap:5px;min-height:44px;margin:2px 0;padding:0 4px;background:transparent;color:var(--sky-accent);font-size:13px;font-weight:650}
 .schedule-more svg{width:13px;height:13px}
 .schedule-more[aria-expanded="true"] svg{transform:rotate(180deg)}
-</style></head><body><main><header><div class="header-top"><h1>오늘 어때</h1><div class="toolbar"><button id="header-calendar" type="button" aria-label="가족 캘린더" title="가족 캘린더"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 4h1m3 0h1m3 0h1m-9 3h1m3 0h1"/></svg></button><select id="mode" hidden aria-label="자동 일정"><option value="auto">자동 일정</option></select><button id="header-account" type="button" aria-label="계정" title="계정" aria-haspopup="dialog" aria-controls="shared-calendar-panel" hidden>
+#settings-refresh{display:none}
+main:has(#header-account:not([hidden])) .toolbar #refresh{display:none}
+main:has(#header-account:not([hidden])) #settings-refresh{display:grid}
+#settings-refresh:disabled{opacity:.55}
+</style></head><body><main><header><div class="header-top"><h1>오늘 어때</h1><div class="toolbar"><button id="header-calendar" type="button" aria-label="가족 캘린더" title="가족 캘린더"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 4h1m3 0h1m3 0h1m-9 3h1m3 0h1"/></svg></button><button id="header-location" type="button" aria-label="가족 위치" title="가족 위치" aria-haspopup="dialog" aria-controls="family-location-dialog"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></svg></button><select id="mode" hidden aria-label="자동 일정"><option value="auto">자동 일정</option></select><button id="header-account" type="button" aria-label="계정" title="계정" aria-haspopup="dialog" aria-controls="shared-calendar-panel" hidden>
   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="9.2" r="2.6"/><path d="M6.6 18a5.5 5.5 0 0 1 10.8 0"/></svg>
-</button><button id="header-more" type="button" aria-label="더보기" title="더보기" aria-haspopup="dialog" aria-controls="header-menu">
-  <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.65"/><circle cx="12" cy="12" r="1.65"/><circle cx="19" cy="12" r="1.65"/></svg>
-</button></div></div><div id="date" class="muted"></div></header><div class="switch"><span id="dayLabel" class="muted"></span></div><div id="status" class="status" role="status">최신 날씨를 불러오는 중…</div><nav id="day-switch" class="family-tabs day-switch" aria-label="날씨 날짜"><button type="button" data-preview="0" aria-selected="true">오늘</button><button type="button" data-preview="1" aria-selected="false">내일</button></nav><div id="reminder-notice" class="note" role="status" hidden></div><div id="content"></div><section id="settings-panel" hidden><div class="flex"><h2>설정</h2><button type="button" id="close-settings" class="close-control" aria-label="설정 닫기"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
-<nav class="settings-menu" aria-label="알림 및 데이터 설정">
+</button><button id="refresh" type="button" aria-label="날씨 새로고침" title="날씨 새로고침"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.6 8A8.2 8.2 0 0 0 6.2 5.8L3.8 8.5M3.8 3.8v4.7h4.7"/><path d="M4.4 16a8.2 8.2 0 0 0 13.4 2.2l2.4-2.7m0 4.7v-4.7h-4.7"/></svg></button><button id="settings" type="button" aria-label="설정" title="설정" aria-controls="settings-panel" aria-expanded="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.1a2 2 0 0 1-1-1.72v-.51a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div><div id="date" class="muted"></div></header><div class="switch"><span id="dayLabel" class="muted"></span></div><div id="status" class="status" role="status">최신 날씨를 불러오는 중…</div><nav id="day-switch" class="family-tabs day-switch" aria-label="날씨 날짜"><button type="button" data-preview="0" aria-selected="true">오늘</button><button type="button" data-preview="1" aria-selected="false">내일</button></nav><div id="reminder-notice" class="note" role="status" hidden></div><div id="content"></div><section id="settings-panel" hidden><div class="flex"><h2>설정</h2><button type="button" id="close-settings" class="close-control" aria-label="설정 닫기"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+<nav class="settings-menu" aria-label="일반 설정">
+  <button class="settings-menu-row" type="button" id="settings-refresh">
+    <span class="settings-menu-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.6 8A8.2 8.2 0 0 0 6.2 5.8L3.8 8.5M3.8 3.8v4.7h4.7"/><path d="M4.4 16a8.2 8.2 0 0 0 13.4 2.2l2.4-2.7m0 4.7v-4.7h-4.7"/></svg></span><span>날씨 새로고침</span>
+  </button>
   <button class="settings-menu-row" type="button" id="settings-notifications" aria-haspopup="dialog" aria-controls="notification-settings">
     <span class="settings-menu-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0"/></svg></span>
     <span>알림 설정</span>
@@ -346,26 +348,6 @@ main>.family-tabs button[aria-selected="true"],#content .family-tabs button[aria
 <dialog id="weather-details" class="family-dialog settings-subpage" aria-labelledby="weather-details-title">
   <div class="family-dialog-head"><h2 id="weather-details-title">날씨 자세히</h2><button type="button" data-cal-close="weather-details" aria-label="닫기" class="close-control"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
   <div id="weather-detail-body" class="weather-detail-body"></div>
-</dialog>
-<dialog id="header-menu" class="family-dialog settings-subpage" aria-labelledby="header-menu-title">
-  <div class="family-dialog-head">
-    <h2 id="header-menu-title">더보기</h2>
-    <button type="button" data-cal-close="header-menu" aria-label="닫기" class="close-control"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
-  </div>
-  <nav class="settings-menu" aria-label="더보기 기능">
-    <button type="button" id="header-location" class="settings-menu-row">
-      <span class="settings-menu-icon"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></svg></span>
-      <span>가족 위치</span>
-    </button>
-    <button type="button" id="settings" class="settings-menu-row">
-      <span class="settings-menu-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.1a2 2 0 0 1-1-1.72v-.51a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></span>
-      <span>설정</span>
-    </button>
-    <button type="button" id="refresh" class="settings-menu-row">
-      <span class="settings-menu-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.6 8A8.2 8.2 0 0 0 6.2 5.8L3.8 8.5M3.8 3.8v4.7h4.7"/><path d="M4.4 16a8.2 8.2 0 0 0 13.4 2.2l2.4-2.7m0 4.7v-4.7h-4.7"/></svg></span>
-      <span>새로고침</span>
-    </button>
-  </nav>
 </dialog>
 <dialog id="notification-settings" class="family-dialog settings-subpage" aria-labelledby="notification-settings-title">
   <div class="family-dialog-head">
@@ -910,7 +892,7 @@ function saveLocal(key,value){try{localStorage.setItem(key,JSON.stringify(value)
 function schoolFields(){return '<div class="school-schedule"><h2>요일별 학교·학원 일정</h2><p class="muted">하교는 학교 종료 시각, 학원은 수업 시작 시각이에요.</p>'+[1,2,3,4,5].map(d=>'<div class="school-day"><b>'+['','월요일','화요일','수요일','목요일','금요일'][d]+'</b>'+schoolSchedule[d].map((r,j)=>'<label class="school-time"><span>'+r[0]+'</span><input type="time" id="school-'+d+'-'+j+'" value="'+r[1]+'" required></label>').join('')+'</div>').join('')+'</div>'}
 function editProfile(){let p=profiles[editFamily];$('settings-tabs').innerHTML=names.map((n,i)=>'<button type="button" data-edit="'+i+'" aria-selected="'+(i===editFamily)+'">'+n+'</button>').join('');$('settings-form').innerHTML='<label>출발지<select id="home-place">'+options(p.home)+'</select></label><label>근무지 / 학교<select id="work-place">'+options(p.work)+'</select></label>'+['cold','heat','rain'].map((k,i)=>'<label>'+['추위 민감도','더위 민감도','비 민감도'][i]+'<select id="sens-'+k+'">'+levels(p[k])+'</select></label>').join('')+'<div class="setting-actions"><button type="submit" class="primary">저장</button><button type="button" id="reset-profile">기본값 복원</button></div>'}
 function showEvents(){ $('event-list').innerHTML=Object.keys(events).sort().filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)).map(k=>'<div class="event-row"><span>'+k+' · '+({off:'휴무',work:'출근',outing:'외출'}[events[k].type]||'일정')+(events[k].type==='outing'?' · '+(places[events[k].zone]?.name||'지역 미확인'):'')+'</span><button type="button" data-remove="'+k+'">삭제</button></div>').join('')||'<p class="muted">저장된 일정이 없습니다.</p>'}
-function openSettings(){$('day-switch').hidden=true;editFamily=activeFamily;editProfile();$('settings-panel').hidden=false;$('content').hidden=true;$('settings-panel').scrollIntoView({block:'start'})}
+function openSettings(){$('settings').setAttribute('aria-expanded','true');$('day-switch').hidden=true;editFamily=activeFamily;editProfile();$('settings-panel').hidden=false;$('content').hidden=true;$('settings-panel').scrollIntoView({block:'start'})}
 let todayNeedsRefresh=false;
 function refreshWeather(){
   if(previewDay===1){
@@ -919,7 +901,7 @@ function refreshWeather(){
   }
   return load();
 }
-function closeSettings(){$('day-switch').hidden=false;$('settings-panel').hidden=true;$('content').hidden=false}
+function closeSettings(){$('settings').setAttribute('aria-expanded','false');$('day-switch').hidden=false;$('settings-panel').hidden=true;$('content').hidden=false}
 function point(d,t){if(!d)return null;let h=d.hourly,hour=Math.min(23,Math.round(t)),i=h.time.findIndex(time=>Number(time.slice(11,13))===hour);return {temp:h.temperature_2m[i],feel:h.apparent_temperature[i],p:h.precipitation_probability[i],c:h.weather_code[i],rainRate:h.precipitation?.[i],wind:h.wind_speed_10m?.[i]}}
 function routineFor(i,date){
   const day=new Date(date+'T12:00:00+09:00').getUTCDay();
@@ -993,11 +975,14 @@ function personalized(i,date=today(),byPlace=weatherByPlace){
   const risk=wx&&wy&&temperatures.length?'<div class="risk"><span>개인 맞춤 날씨 주의도</span><strong>'+score+'/100</strong></div><div class="risk-track"><i style="width:'+score+'%"></i></div><small>강수·체감온도·민감도를 반영한 베타 참고 지표 (공식 특보 아님)</small>':'';
   return title+'<small>'+places[p.home].name+' ↔ '+places[p.work].name+'</small></div>'+rows.map(row=>renderSlot(p,row,byPlace)).join('')+risk+'</section>';
 }
-$('header-more').onclick=()=>$('header-menu').showModal();
-$('header-menu').addEventListener('click',event=>{
-  if(event.target.closest('.settings-menu-row'))$('header-menu').close();
-},true);
-$('settings').onclick=openSettings;$('close-settings').onclick=closeSettings;
+$('settings').onclick=openSettings;
+$('close-settings').onclick=()=>{closeSettings();$('settings').focus()};
+$('settings-refresh').onclick=()=>{
+  if($('refresh').disabled)return;
+  closeSettings();
+  $('refresh').click();
+  $('settings').focus();
+};
 $('settings-notifications').onclick=()=>$('notification-settings').showModal();
 $('settings-backup').onclick=()=>$('backup-settings').showModal();
 $('settings-tabs').onclick=e=>{let t=e.target.closest('[data-edit]');if(t){editFamily=Number(t.dataset.edit);editProfile()}};
@@ -1388,7 +1373,7 @@ try{const lunar=new Intl.DateTimeFormat('en-u-ca-chinese',{timeZone:'Asia/Seoul'
 for(const h of hol.filter(h=>h.date===date)){const raw=h.localName||h.name||'',name=raw.replace(/기독탄신일|성탄절/g,'크리스마스').replace(/3·1절|3.1절/g,'삼일절').replace(/석가탄신일/g,'부처님오신날').trim();if(!name)continue;if(names.includes(name)||(/근로자의 날|노동절/.test(name)&&names.some(n=>n.includes('노동절'))))continue;if(!names.length||/대체|임시|선거|설날|추석/.test(name))names.push(name)}
 return [...new Set(names)]}
 function renderDate(date,hol=[]){const el=$('date');el.textContent=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',dateStyle:'full'}).format(new Date(date+'T12:00:00+09:00'));for(const name of calendarNames(date,hol)){const badge=document.createElement('span');badge.className='calendar-name';badge.textContent=' · '+name;el.append(badge)}}
-async function load(){const seq=++loadId; renderDate(today());$('status').textContent='최신 예보 조회 중…';$('refresh').disabled=true;let date=today(),dow=new Date(date+'T12:00:00+09:00').getUTCDay();off=dow===0||dow===6;holidayKnown=false;try{let hol=await get('https://date.nager.at/api/v3/PublicHolidays/'+date.slice(0,4)+'/KR');if(Array.isArray(hol)){if(seq!==loadId)return;holidayKnown=true;off=off||hol.some(x=>x.date===date);renderDate(date,hol)}}catch{}let ev=events[date];if(ev)off=ev.type!=='work';try{let ids=[...new Set([0,1,2,...profiles.flatMap(p=>[p.home,p.work]),...(ev?.type==='outing'?[ev.zone]:[])])];let base=off&&ev?.type==='outing'&&$('mode').value!=='work'?ev.zone:0;let results=await Promise.all(ids.map(i=>forecast(places[i],i===base?2:1,i===base).catch(()=>null)));if(seq!==loadId)return;weatherByPlace=Object.fromEntries(ids.map((i,k)=>[i,results[k]]));if(!weatherByPlace[base])throw Error('기준 지역 예보 오류');let air=await aq(places[base]).catch(()=>null);if(seq!==loadId)return;baseWeatherPoint=places[base];data=[weatherByPlace[base],weatherByPlace[1]||weatherByPlace[base],weatherByPlace[2]||weatherByPlace[base],air];render();$('status').textContent=''}catch(e){$('status').textContent='날씨 조회 실패 · 새로고침을 눌러주세요. 이전 예보가 있다면 최신이 아닙니다.';$('status').className='status error'}finally{if(seq===loadId)$('refresh').disabled=false}}
+async function load(){const seq=++loadId; renderDate(today());$('status').textContent='최신 예보 조회 중…';$('refresh').disabled=true;$('settings-refresh').disabled=true;let date=today(),dow=new Date(date+'T12:00:00+09:00').getUTCDay();off=dow===0||dow===6;holidayKnown=false;try{let hol=await get('https://date.nager.at/api/v3/PublicHolidays/'+date.slice(0,4)+'/KR');if(Array.isArray(hol)){if(seq!==loadId)return;holidayKnown=true;off=off||hol.some(x=>x.date===date);renderDate(date,hol)}}catch{}let ev=events[date];if(ev)off=ev.type!=='work';try{let ids=[...new Set([0,1,2,...profiles.flatMap(p=>[p.home,p.work]),...(ev?.type==='outing'?[ev.zone]:[])])];let base=off&&ev?.type==='outing'&&$('mode').value!=='work'?ev.zone:0;let results=await Promise.all(ids.map(i=>forecast(places[i],i===base?2:1,i===base).catch(()=>null)));if(seq!==loadId)return;weatherByPlace=Object.fromEntries(ids.map((i,k)=>[i,results[k]]));if(!weatherByPlace[base])throw Error('기준 지역 예보 오류');let air=await aq(places[base]).catch(()=>null);if(seq!==loadId)return;baseWeatherPoint=places[base];data=[weatherByPlace[base],weatherByPlace[1]||weatherByPlace[base],weatherByPlace[2]||weatherByPlace[base],air];render();$('status').textContent=''}catch(e){$('status').textContent='날씨 조회 실패 · 새로고침을 눌러주세요. 이전 예보가 있다면 최신이 아닙니다.';$('status').className='status error'}finally{if(seq===loadId){$('refresh').disabled=false;$('settings-refresh').disabled=false}}}
 
 let previewDay=0,tomorrowData=null,tomorrowToken=0,tomorrowLoadedDate='',tomorrowOpen=false,tomorrowByPlace={},tomorrowAirByPlace={},tomorrowHoliday=null;
 function isOnLeave(i,date){return eventsAt(date).some(e=>e.kind==='leave'&&e.allDay&&e.members.includes(i))}

@@ -234,7 +234,7 @@
 
   retrySession.onclick = () => useClient(loadAccount);
   accountButton.onclick = () => {
-    panel.showModal();
+    openAppDialog(panel);
     retrySession.hidden = false;
     void useClient(loadAccount);
   };
@@ -299,7 +299,7 @@
   };
   emailButton.onclick = () => {
     emailStatus.textContent = '';
-    emailDialog.showModal();
+    openAppDialog(emailDialog);
   };
   emailDialog.addEventListener('close', () => {
     passwordInput.value = '';
@@ -395,7 +395,7 @@
     for (const key of ['code', 'error', 'error_code', 'error_description']) landing.searchParams.delete(key);
     if (incomingInvite) landing.hash = '';
     history.replaceState(history.state, '', landing);
-    panel.showModal();
+    openAppDialog(panel);
     retrySession.hidden = false;
     void useClient(async client => {
       const exchange = authCode && await client.auth.exchangeCodeForSession(authCode);

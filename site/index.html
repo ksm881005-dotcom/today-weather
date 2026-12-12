@@ -257,6 +257,12 @@ button.close-control:focus-visible{outline:2px solid #6495c7;outline-offset:-2px
 .wx3d-solar svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 0 .065em #efbb7350)}
 .wx3d-solar.wx3d-night-partly svg{inset:-10% -10% auto auto;width:83%;height:83%}
 .wx3d-night-partly .wx3d-base{inset:29% auto auto 6%;width:74%;height:65%}
+.hero .weather-details-open{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;margin-top:10px;padding:0;border-top:1px solid #d5e5f240;border-radius:0;background:transparent;color:#eef6ff;font-size:14px;font-weight:650}
+.weather-details-open svg{width:16px;height:16px;flex:none}
+.weather-detail-body .metrics{margin:0 0 14px;padding:0 0 14px;border:0;border-bottom:1px solid #91a7bc49}
+.weather-detail-body .note{margin:0 0 12px}
+.weather-detail-body h3{margin:0;font-size:15px}
+.weather-detail-body .hours:focus-visible,.weather-details-open:focus-visible{outline:2px solid #7db4eb;outline-offset:2px}
 </style></head><body><main><header><div class="header-top"><h1>오늘 어때</h1><div class="toolbar"><button id="header-calendar" type="button" aria-label="가족 캘린더" title="가족 캘린더"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 4h1m3 0h1m3 0h1m-9 3h1m3 0h1"/></svg></button><select id="mode" hidden aria-label="자동 일정"><option value="auto">자동 일정</option></select><button id="header-account" type="button" aria-label="계정" title="계정" aria-haspopup="dialog" aria-controls="shared-calendar-panel" hidden>
   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="9.2" r="2.6"/><path d="M6.6 18a5.5 5.5 0 0 1 10.8 0"/></svg>
 </button><button id="header-more" type="button" aria-label="더보기" title="더보기" aria-haspopup="dialog" aria-controls="header-menu">
@@ -276,6 +282,10 @@ button.close-control:focus-visible{outline:2px solid #6495c7;outline-offset:-2px
 </nav>
 <h3 id="profile-settings-title">개인별 설정</h3>
 <nav class="family-tabs four-members" id="settings-tabs" aria-label="설정할 가족"></nav><form id="settings-form"></form><div id="save-status" class="muted" role="status"></div></section><footer><div class="source-notes"><div><b>기상 자료</b><span><a href="https://open-meteo.com/">Open-Meteo</a> · 예보는 변동될 수 있으며 공식 기상특보와 다를 수 있습니다. 설정 지역 중심 좌표 또는 허용된 현재 위치를 기준으로 조회합니다. 현재 지역명 조회에는 BigDataCloud로 위치 좌표를 전송합니다.</span></div><div><b>대기질 자료</b><span><a href="https://open-meteo.com/">Open-Meteo</a> · 모델 예측값이며 에어코리아 실측값이 아닙니다.</span></div><div><b>공휴일·기념일</b><span><a href="https://date.nager.at/">Nager.Date</a> · 공휴일은 Nager.Date, 기념일은 국내 국경일·법정기념일·전통 명절 및 국내에서 널리 알려진 일부 국제기념일을 표시합니다. 조회 실패 시 일정을 수동으로 선택할 수 있습니다.</span></div></div><div style="margin-top:36px;text-align:center;font-size:11px;letter-spacing:1px">FAMILY WEATHER · BETA 0.9.10</div><div style="text-align:center;margin-top:6px;font-size:12px;font-weight:600;letter-spacing:.2px">Powered by 선모찌</div><button type="button" id="install-guide" class="install-guide" hidden><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4M12 7v6m-3-3h6"/></svg><span>홈 화면에 앱 추가하기</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></footer></main><dialog id="family-location-dialog" class="family-dialog" aria-labelledby="fl-title"><div class="family-dialog-head"><h2 id="fl-title">우리 가족 위치</h2><button type="button" id="fl-close" aria-label="닫기" class="close-control"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><p class="muted">이 기기의 위치와 안심존을 확인합니다.</p><label>이 기기의 사용자<select id="fl-person"><option value="">선택해 주세요</option><option value="0">아빠</option><option value="1">엄마</option><option value="2">첫째</option><option value="3">둘째</option></select></label><div id="fl-controls" hidden><label class="fl-toggle"><span>내 위치 기록</span><input id="fl-enabled" type="checkbox" role="switch"></label><button type="button" id="fl-refresh">현재 위치 갱신</button><p id="fl-status" role="status" class="muted"></p><div id="fl-position"></div><div class="settings-menu modal-entry"><button type="button" class="settings-menu-row" data-open-dialog="location-map" aria-haspopup="dialog" aria-controls="location-map"><span class="settings-menu-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15m6-12v15"/></svg></span><span>지도 및 안심존</span><svg class="settings-menu-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button></div><div class="settings-menu modal-entry"><button type="button" class="settings-menu-row" data-open-dialog="location-history" aria-haspopup="dialog" aria-controls="location-history" id="fl-history"><span class="settings-menu-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v5l3 2M3.5 11A8.5 8.5 0 1 1 5 18m-2-12v5h5"/></svg></span><span>이 기기의 이동 기록</span><svg class="settings-menu-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button></div></div><div class="settings-menu modal-entry"><button type="button" class="settings-menu-row" data-open-dialog="location-safety" aria-haspopup="dialog" aria-controls="location-safety"><span class="settings-menu-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s7-3 7-11V6l-7-3-7 3v5c0 8 7 11 7 11z M12 8v6m-3-3h6"/></svg></span><span>가족 안전 기능</span><svg class="settings-menu-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button></div></dialog>
+<dialog id="weather-details" class="family-dialog settings-subpage" aria-labelledby="weather-details-title">
+  <div class="family-dialog-head"><h2 id="weather-details-title">날씨 자세히</h2><button type="button" data-cal-close="weather-details" aria-label="닫기" class="close-control"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+  <div id="weather-detail-body" class="weather-detail-body"></div>
+</dialog>
 <dialog id="header-menu" class="family-dialog settings-subpage" aria-labelledby="header-menu-title">
   <div class="family-dialog-head">
     <h2 id="header-menu-title">더보기</h2>
@@ -757,12 +767,44 @@ const rainObserver=typeof IntersectionObserver==='function'?new IntersectionObse
   for(const entry of entries)entry.target.classList.toggle('wx3d-visible',entry.intersectionRatio>=.25);
 },{threshold:.25}):null;
 
-function setWeatherContent(html){
+let weatherDetails=null;
+function renderWeatherDetails(){
+  const body=$('weather-detail-body');
+  const oldHours=body.querySelector('.hours');
+  const scroll=oldHours?.scrollLeft??0;
+  const restoreFocus=oldHours&&document.activeElement===oldHours;
+  $('weather-details-title').textContent=weatherDetails.title;
+  body.innerHTML=weatherDetails.html;
+  const hours=body.querySelector('.hours');
+  if(hours){
+    hours.scrollLeft=scroll;
+    if(restoreFocus)hours.focus({preventScroll:true});
+  }
+  for(const icon of body.querySelectorAll('.wx3d-rain-motion'))rainObserver?.observe(icon);
+}
+
+$('content').addEventListener('click',event=>{
+  if(!event.target.closest('[data-weather-details]')||!weatherDetails)return;
+  const dialog=$('weather-details');
+  dialog.showModal();
+  renderWeatherDetails();
+});
+$('weather-details').addEventListener('close',()=>{
+  const body=$('weather-detail-body');
+  for(const icon of body.querySelectorAll('.wx3d-rain-motion'))rainObserver?.unobserve(icon);
+  body.replaceChildren();
+  $('content').querySelector('[data-weather-details]')?.focus({preventScroll:true});
+});
+
+function setWeatherContent(html,details=null){
   rainObserver?.disconnect();
   const content=$('content');
   content.innerHTML=html;
-  if(rainObserver){
-    for(const icon of content.querySelectorAll('.wx3d-rain-motion'))rainObserver.observe(icon);
+  for(const icon of content.querySelectorAll('.wx3d-rain-motion'))rainObserver?.observe(icon);
+  weatherDetails=details;
+  if($('weather-details').open){
+    if(details)renderWeatherDetails();
+    else $('weather-details').close();
   }
 }
 const wet=c=>c>=51, round=n=>Number.isFinite(n)?Math.round(n)+'°':'—';
@@ -1153,6 +1195,18 @@ async function refreshVisibleCurrentWeather(){
 document.addEventListener('visibilitychange',refreshVisibleCurrentWeather);
 setInterval(refreshVisibleCurrentWeather,60000);
 
+const weatherDetailsButton='<button type="button" class="weather-details-open" data-weather-details aria-haspopup="dialog" aria-controls="weather-details">날씨 자세히 보기<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button>';
+
+function weatherDetailContent(title,weather,date,advisory,hourly){
+  const hours=weather.hourly;
+  const feels=time=>round(hours.apparent_temperature[hours.time.indexOf(date+'T'+time)]);
+  const probability=weather.daily.precipitation_probability_max[0];
+  const metrics='<div class="metrics"><div><small>최대 강수확률</small><strong>'+
+    (Number.isFinite(probability)?probability+'%':'—')+'</strong></div><div><small>아침 체감</small><strong>'+
+    feels('06:00')+'</strong></div><div><small>정오 체감</small><strong>'+feels('12:00')+'</strong></div></div>';
+  return {title,html:(advisory?'<div class="note">'+advisory+'</div>':'')+metrics+'<h3>시간대별 예보</h3>'+hourly};
+}
+
 function airQualityCard(title,pm,fine){
   return '<section><div class="family-card-heading"><h2>'+title+'</h2><small>'+esc(places[0].name)+
     ' · 정오 예보</small></div><div class="air-grid">'+airQualityMetric('미세먼지 · PM10',pm,false)+
@@ -1190,23 +1244,23 @@ function airQualityMetric(label,value,fine){
     '<small>'+(measured?Math.round(value)+' µg/m³':'자료 없음')+'</small></div>';
 }
 
-function hourlyHomeStrip(h,observer){const now=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Seoul',hour:'2-digit',hourCycle:'h23'}).format(new Date())),date=today(),tomorrow=dateShift(date,1),indices=h.time.map((t,i)=>({t,i,hour:Number(t.slice(11,13)),day:t.slice(0,10)})).filter(x=>(x.day===date&&x.hour>=now)||x.day===tomorrow);if(!indices.length)return '';return '<div class="hours" aria-label="현재 시간부터 내일 23시까지 시간별 날씨">'+indices.map(({i,hour,day})=>'<div class="hour'+(day===date&&hour===now?' current-hour':'')+(day===tomorrow&&hour===0?' midnight-hour':'')+'"><small>'+(day===date&&hour===now?'지금':day===tomorrow&&hour===0?'24시':hour+'시')+'</small><span>'+hourlyIcon(h,i,observer)+'</span><b>'+round(h.temperature_2m[i])+'</b><small>'+(h.precipitation_probability[i]==null?'—':h.precipitation_probability[i]+'%')+'</small>'+(day===tomorrow&&hour===0?'<small class="hour-next-day">내일 0시</small>':'')+'</div>').join('')+'</div>'}
+function hourlyHomeStrip(h,observer){const now=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Seoul',hour:'2-digit',hourCycle:'h23'}).format(new Date())),date=today(),tomorrow=dateShift(date,1),indices=h.time.map((t,i)=>({t,i,hour:Number(t.slice(11,13)),day:t.slice(0,10)})).filter(x=>(x.day===date&&x.hour>=now)||x.day===tomorrow);if(!indices.length)return '';return '<div class="hours" tabindex="0" role="region" aria-label="시간대별 예보">'+indices.map(({i,hour,day})=>'<div class="hour'+(day===date&&hour===now?' current-hour':'')+(day===tomorrow&&hour===0?' midnight-hour':'')+'"><small>'+(day===date&&hour===now?'지금':day===tomorrow&&hour===0?'24시':hour+'시')+'</small><span>'+hourlyIcon(h,i,observer)+'</span><b>'+round(h.temperature_2m[i])+'</b><small>'+(h.precipitation_probability[i]==null?'—':h.precipitation_probability[i]+'%')+'</small>'+(day===tomorrow&&hour===0?'<small class="hour-next-day">내일 0시</small>':'')+'</div>').join('')+'</div>'}
 function familyWeatherPanel(date,byPlace){
   return '<nav class="family-tabs four-members" role="tablist" aria-label="가족별 날씨">'+names.map((name,i)=>'<button type="button" role="tab" id="family-tab-'+i+'" aria-controls="family-panel" aria-selected="'+(activeFamily===i)+'" data-family="'+i+'">'+name+'</button>').join('')+'</nav><div id="family-panel" role="tabpanel" aria-labelledby="family-tab-'+activeFamily+'">'+personalized(activeFamily,date,byPlace)+'</div>';
 }
 
-function render(){if(!data)return;if(previewDay===1){renderTomorrow();return;}let mode=$('mode').value,rest=mode==='off'||mode==='auto'&&(events[today()]?.type==='off'||events[today()]?.type==='outing'||(off&&!(dayOfWeek()===0||dayOfWeek()===6))||!weekly.some((w,i)=>w[dayOfWeek()]?.length&&!isOnLeave(i,today()))), d=data[0],fullHomeHourly=d.hourly,h=Object.fromEntries(Object.entries(fullHomeHourly).map(([k,v])=>[k,Array.isArray(v)?v.slice(0,24):v])),day=d.daily; $('dayLabel').textContent=(rest?'':'')+(mode==='auto'&&!holidayKnown?'공휴일 확인 불가':'');let i6=h.time.findIndex(t=>t.endsWith('T06:00')),i12=h.time.findIndex(t=>t.endsWith('T12:00'));let rain=h.weather_code.map((c,i)=>wet(c)||h.precipitation[i]>0?i:-1).filter(i=>i>=0),periods=[];rain.forEach(i=>{let last=periods.at(-1);if(last&&last[1]===i-1)last[1]=i;else periods.push([i,i])});let times=periods.map(([a,b])=>h.time[a].slice(11,16)+'~'+(b===23?'24:00':h.time[b+1].slice(11,16))).join(', ');let prob=day.precipitation_probability_max[0],need=rain.length>0||prob>=50, all=rest?[d]:[...new Set([d,...profiles.flatMap(p=>[weatherByPlace[p.home],weatherByPlace[p.work]])].filter(Boolean))],any=all.some(x=>x.daily.precipitation_probability_max[0]>=50||x.hourly.weather_code.slice(0,24).some(wet)),minFeel=Math.min(...all.flatMap(x=>x.hourly.apparent_temperature.slice(0,24).filter(Number.isFinite)));let air=data[3]?.hourly,pm=air?.pm10?.[i12],fine=air?.pm2_5?.[i12];let current=gpsWeather&&gpsDate===today(),hero=current?gpsWeather:d,hd=hero.daily,hh=hero.hourly,baseName=rest&&off&&events[today()]?.type==='outing'?places[events[today()].zone].name:'파주 운정',heroLabel=current?('현재 위치'+(gpsRegion?' · '+gpsRegion:'')):(baseName==='파주 운정'?'기준 지역 · ':'선택 지역 · ')+baseName,gpsButton='<button type="button" data-gps class="gps-control" aria-label="'+(current?'현재 위치 갱신':'현재 위치 사용')+'" title="'+(current?'현재 위치 갱신':'현재 위치 사용')+'" '+(gpsState==='loading'?'disabled':'')+'><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg></button>',gpsNote=gpsState==='denied'?'':gpsState==='failed'?'현재 위치를 확인하지 못해 설정 지역을 표시해요.':'';
+function render(){if(!data)return;if(previewDay===1){renderTomorrow();return;}let mode=$('mode').value,rest=mode==='off'||mode==='auto'&&(events[today()]?.type==='off'||events[today()]?.type==='outing'||(off&&!(dayOfWeek()===0||dayOfWeek()===6))||!weekly.some((w,i)=>w[dayOfWeek()]?.length&&!isOnLeave(i,today()))), d=data[0],fullHomeHourly=d.hourly,h=Object.fromEntries(Object.entries(fullHomeHourly).map(([k,v])=>[k,Array.isArray(v)?v.slice(0,24):v])),day=d.daily; $('dayLabel').textContent=(rest?'':'')+(mode==='auto'&&!holidayKnown?'공휴일 확인 불가':'');let i12=h.time.findIndex(t=>t.endsWith('T12:00'));let rain=h.weather_code.map((c,i)=>wet(c)||h.precipitation[i]>0?i:-1).filter(i=>i>=0),periods=[];rain.forEach(i=>{let last=periods.at(-1);if(last&&last[1]===i-1)last[1]=i;else periods.push([i,i])});let times=periods.map(([a,b])=>h.time[a].slice(11,16)+'~'+(b===23?'24:00':h.time[b+1].slice(11,16))).join(', ');let prob=day.precipitation_probability_max[0],need=rain.length>0||prob>=50, all=rest?[d]:[...new Set([d,...profiles.flatMap(p=>[weatherByPlace[p.home],weatherByPlace[p.work]])].filter(Boolean))],any=all.some(x=>x.daily.precipitation_probability_max[0]>=50||x.hourly.weather_code.slice(0,24).some(wet)),minFeel=Math.min(...all.flatMap(x=>x.hourly.apparent_temperature.slice(0,24).filter(Number.isFinite)));let air=data[3]?.hourly,pm=air?.pm10?.[i12],fine=air?.pm2_5?.[i12];let current=gpsWeather&&gpsDate===today(),hero=current?gpsWeather:d,baseName=rest&&off&&events[today()]?.type==='outing'?places[events[today()].zone].name:'파주 운정',heroLabel=current?('현재 위치'+(gpsRegion?' · '+gpsRegion:'')):(baseName==='파주 운정'?'기준 지역 · ':'선택 지역 · ')+baseName,gpsButton='<button type="button" data-gps class="gps-control" aria-label="'+(current?'현재 위치 갱신':'현재 위치 사용')+'" title="'+(current?'현재 위치 갱신':'현재 위치 사용')+'" '+(gpsState==='loading'?'disabled':'')+'><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg></button>',gpsNote=gpsState==='denied'?'':gpsState==='failed'?'현재 위치를 확인하지 못해 설정 지역을 표시해요.':'';
 const rainNote=times?'비나 눈이 예상되는 시간은 '+times+'예요. 나갈 때 우산을 챙겨요.':need?'비나 눈이 올 수 있어요. 외출할 때 우산을 챙겨요.':'';
 const commuteNote=!rest&&any&&!need?'이동하는 지역에 비나 눈 예보가 있어요. 우산을 챙겨요.':'';
 const homeNote=[rainNote||homeWeatherAdvice(d,pm,fine),commuteNote].filter(Boolean).join(' ');
-let out='<section class="hero"><div class="hero-location"><h2>'+esc(heroLabel)+'</h2>'+gpsButton+'</div>'+currentHeroWeather(hero)+'<div class="metrics"><div><small>최대 강수확률</small><strong>'+(hd.precipitation_probability_max[0]??'—')+'%</strong></div><div><small>아침 체감</small><strong>'+round(hh.apparent_temperature[i6])+'</strong></div><div><small>정오 체감</small><strong>'+round(hh.apparent_temperature[i12])+'</strong></div></div>'+(gpsNote?'<small class="gps-note">'+gpsNote+'</small>':'')+'</section>';
+let out='<section class="hero"><div class="hero-location"><h2>'+esc(heroLabel)+'</h2>'+gpsButton+'</div>'+currentHeroWeather(hero)+weatherDetailsButton+(gpsNote?'<small class="gps-note">'+gpsNote+'</small>':'')+'</section>';
 const prep=[any?'☂️ 우산 권장':'',coolWeatherClothing(minFeel),(Number.isFinite(fine)&&fine>35)||(Number.isFinite(pm)&&pm>80)?'😷 보건용 마스크 고려':''].filter(Boolean);
 out+='<section><h2>오늘의 준비물</h2>'+(prep.length?'<div class="chips">'+prep.map(item=>'<span class="chip">'+item+'</span>').join('')+'</div>':'<div class="note">오늘은 별도로 권장하는 준비물이 없어요.</div>')+'</section>';
 out+=airQualityCard('오늘의 대기질',pm,fine);
-out+='<section><h2>우리 집, 오늘 어때?</h2>'+(homeNote?'<div class="note">'+homeNote+'</div>':'')+hourlyHomeStrip(fullHomeHourly,d)+'</section>';
 out+=familyCard();
 if(!rest)out+=familyWeatherPanel(today(),weatherByPlace);
-setWeatherContent(out);
+const advice=current?homeWeatherAdvice(hero,null,null):homeNote;
+setWeatherContent(out,weatherDetailContent('오늘 날씨 자세히',hero,today(),advice,hourlyHomeStrip(hero.hourly,hero)));
 }
 let gpsRegion='',gpsWeather=null,gpsState='idle',gpsSeq=0,gpsDate='',gpsOpt=read('tw-gps-opt-v1',false);
 function requestGps(){let seq=++gpsSeq;gpsOpt=true;saveLocal('tw-gps-opt-v1',true);gpsState='loading';if(data)render();if(!navigator.geolocation){gpsState='failed';if(data)render();return}navigator.geolocation.getCurrentPosition(async pos=>{try{let lat=pos.coords.latitude,lon=pos.coords.longitude;let [w,geo]=await Promise.all([forecast({lat,lon},1,true),get('https://api.bigdatacloud.net/data/reverse-geocode-client?latitude='+lat+'&longitude='+lon+'&localityLanguage=ko').catch(()=>null)]);if(seq!==gpsSeq)return;gpsRegion=[...new Set([geo?.city,geo?.locality].filter(Boolean))].join(' ').replace(/[<>&"']/g,'');gpsWeather=w;gpsWeatherPoint={lat,lon};gpsDate=today();gpsState='ready'}catch{if(seq!==gpsSeq)return;gpsWeather=null;gpsState='failed'}if(data)render()},err=>{if(seq!==gpsSeq)return;gpsWeather=null;gpsState=err.code===1?'denied':'failed';gpsOpt=false;saveLocal('tw-gps-opt-v1',false);if(data)render();if(err.code===1){const dlg=$('gps-permission-dialog');if(!dlg.open)dlg.showModal()}},{enableHighAccuracy:false,timeout:12000,maximumAge:60000})}
@@ -1271,16 +1325,15 @@ function renderTomorrow(){
   const d=dateShift(today(),1),wx=tomorrowLoadedDate===d?tomorrowData:null,es=eventsAt(d);
   let out='<section class="hero"><div class="hero-location"><h2>내일 · '+dateLabelShort(d)+' · '+esc(places[0].name)+'</h2></div>';
   if(wx){
-    const h=wx.hourly,code=wx.daily.weather_code[0],prob=wx.daily.precipitation_probability_max[0];
-    const feel=time=>round(h.apparent_temperature[h.time.indexOf(d+'T'+time)]);
+    const h=wx.hourly,code=wx.daily.weather_code[0];
     const max=values=>Math.max(0,...values.filter(Number.isFinite));
-    out+='<div class="flex"><div><div class="big">'+cardTemperature(wx.daily.temperature_2m_min[0])+' / '+cardTemperature(wx.daily.temperature_2m_max[0])+'</div><div>'+desc(code)+'</div></div><div class="symbol">'+icon(code,max(h.precipitation),max(h.wind_speed_10m),true)+'</div></div><div class="metrics"><div><small>최대 강수확률</small><strong>'+(Number.isFinite(prob)?prob+'%':'—')+'</strong></div><div><small>아침 체감</small><strong>'+feel('06:00')+'</strong></div><div><small>정오 체감</small><strong>'+feel('12:00')+'</strong></div></div>';
+    out+='<div class="flex"><div><div class="big">'+cardTemperature(wx.daily.temperature_2m_min[0])+' / '+cardTemperature(wx.daily.temperature_2m_max[0])+'</div><div>'+desc(code)+'</div></div><div class="symbol">'+icon(code,max(h.precipitation),max(h.wind_speed_10m),true)+'</div></div>'+weatherDetailsButton;
   }else{
     out+='<p>'+(tomorrowOpen?'내일 예보 조회 중…':'내일 예보를 확인하지 못했어요.')+'</p>';
   }
   out+='</section>';
   const calendar='<section><h2>내일의 가족 일정</h2>'+(window.familyCalendarSync?.restoring?'<p class="muted" role="status">공유 일정을 불러오는 중입니다.</p>':es.length?es.map(e=>eventRow(e,d,false)).join(''):'<p class="family-empty">특별한 일정이 없어요.</p>')+'<button type="button" data-family-open class="family-view-all">전체 일정 보기</button></section>';
-  let familyWeather='';
+  let familyWeather='',details=null;
   if(wx){
     const h=wx.hourly,mode=$('mode').value,exception=events[d]?.type;
     const skip=mode==='off'||(mode==='auto'&&(exception==='off'||exception==='outing'||(tomorrowHoliday===true&&exception!=='work')));
@@ -1289,7 +1342,8 @@ function renderTomorrow(){
       ?'내일 비나 눈 예보가 있어요. 외출할 때 우산을 챙겨요.':homeWeatherAdvice(wx,pm,fine);
     out+=tomorrowPreparation(d,wx,skip,pm,fine);
     out+=airQualityCard('내일의 대기질',pm,fine);
-    out+='<section><h2>우리 집, 내일 어때?</h2>'+(advisory?'<div class="note">'+advisory+'</div>':'')+'<div class="hours">'+h.time.map((time,i)=>'<div class="hour"><small>'+Number(time.slice(11,13))+'시</small><span>'+hourlyIcon(h,i,wx)+'</span><b>'+round(h.temperature_2m[i])+'</b><small>'+(Number.isFinite(h.precipitation_probability[i])?h.precipitation_probability[i]+'%':'—')+'</small></div>').join('')+'</div></section>';
+    const hourly='<div class="hours" tabindex="0" role="region" aria-label="시간대별 예보">'+h.time.map((time,i)=>'<div class="hour"><small>'+Number(time.slice(11,13))+'시</small><span>'+hourlyIcon(h,i,wx)+'</span><b>'+round(h.temperature_2m[i])+'</b><small>'+(Number.isFinite(h.precipitation_probability[i])?h.precipitation_probability[i]+'%':'—')+'</small></div>').join('')+'</div>';
+    details=weatherDetailContent('내일 날씨 자세히',wx,d,advisory,hourly);
     if(skip){
       familyWeather='<section><h2>내일의 개인별 날씨</h2><div class="note">휴무 모드 · 출퇴근 예보 생략</div></section>';
     }else{
@@ -1297,7 +1351,7 @@ function renderTomorrow(){
     }
     if(tomorrowHoliday===null)familyWeather+='<p class="muted">내일 공휴일 여부 미확인</p>';
   }
-  setWeatherContent(out+calendar+familyWeather);
+  setWeatherContent(out+calendar+familyWeather,details);
 }
 function wxForDate(w,d){if(!w)return null;const ix=w.hourly.time.map((t,i)=>t.slice(0,10)===d?i:-1).filter(i=>i>=0),j=w.daily.time.indexOf(d);if(!ix.length||j<0)return null;return {...w,hourly:Object.fromEntries(Object.entries(w.hourly).map(([k,v])=>[k,Array.isArray(v)?ix.map(i=>v[i]):v])),daily:Object.fromEntries(Object.entries(w.daily).map(([k,v])=>[k,Array.isArray(v)?[v[j]]:v]))}}
 async function fetchTomorrow(){

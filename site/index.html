@@ -929,6 +929,8 @@ function routineFor(i,date){
     .sort((a,b)=>a[1].localeCompare(b[1]));
 }
 
+const coldThresholds=[-1,2,5,8,11];
+
 function slotWeather(p,[label,start,end],byPlace){
   const atSchool=!end;
   const atWork=label==='점심'||atSchool;
@@ -949,7 +951,7 @@ function slotWeather(p,[label,start,end],byPlace){
     code:wet(first.c)?first.c:last.c,
     rain:first.precip||last.precip||wet(first.c)||wet(last.c)||probability>=[85,70,50,35,20][p.rain-1],
     minFeel:feels.length?Math.min(...feels):null,
-    cold:feels.some(v=>v<=[-1,2,5,8,11][p.cold-1]),
+    cold:feels.some(v=>v<=coldThresholds[p.cold-1]),
     hot:feels.some(v=>v>=[33,30,28,26,24][p.heat-1])
   };
 }
@@ -990,7 +992,7 @@ function personalized(i,date=today(),byPlace=weatherByPlace){
   const wx=byPlace[p.home],wy=byPlace[p.work];
   const temperatures=[wx,wy].filter(Boolean).flatMap(w=>w.hourly.apparent_temperature.slice(0,24).filter(Number.isFinite));
   const prob=Math.max(wx?.daily?.precipitation_probability_max?.[0]??0,wy?.daily?.precipitation_probability_max?.[0]??0);
-  const score=Math.min(100,Math.round(prob*.5+Math.max(0,[-1,2,5,8,11][p.cold-1]-Math.min(...temperatures))*2+Math.max(0,Math.max(...temperatures)-[33,30,28,26,24][p.heat-1])*2));
+  const score=Math.min(100,Math.round(prob*.5+Math.max(0,coldThresholds[p.cold-1]-Math.min(...temperatures))*2+Math.max(0,Math.max(...temperatures)-[33,30,28,26,24][p.heat-1])*2));
   const risk=wx&&wy&&temperatures.length?'<div class="risk"><span>개인 맞춤 날씨 주의도</span><strong>'+score+'/100</strong></div><div class="risk-track"><i style="width:'+score+'%"></i></div><small>강수·체감온도·민감도를 반영한 베타 참고 지표 (공식 특보 아님)</small>':'';
   return title+'<small>'+places[p.home].name+' ↔ '+places[p.work].name+'</small></div>'+rows.map(row=>renderSlot(p,row,byPlace)).join('')+risk+'</section>';
 }
@@ -1392,7 +1394,9 @@ function childPreparation(date,skip,byPlace){
     const rain=samples.some(w=>w.rain)||(daytime&&(daytime.precip||wet(daytime.c)||
       (daytime.p!==null&&daytime.p>=[85,70,50,35,20][profile.rain-1])));
     const hot=samples.some(w=>w.hot)||daytime?.feels.some(v=>v>=[33,30,28,26,24][profile.heat-1]);
-    const items=weatherAdvice({rain,cold:minFeel<=17,hot,minFeel});
+    const coldOffset=(coldThresholds[profile.cold-1]??coldThresholds[2])-coldThresholds[2];
+    const clothingFeel=minFeel-coldOffset;
+    const items=weatherAdvice({rain,cold:clothingFeel<=17,hot,minFeel:clothingFeel});
     const missing=routine.length?routeWeather.some(w=>!w||w.partial):
       !daytime||!daytime.feels.length||(daytime.p===null&&!daytime.hasCode&&!daytime.precip);
     const summary=items.join(' · ')||(missing?'예보 미확인':'별도 준비물 없어요');

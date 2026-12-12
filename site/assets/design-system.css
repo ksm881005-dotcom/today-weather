@@ -112,6 +112,40 @@
 :is(.app-dialog, #settings-panel) button:where(:not(.primary,.close-control,.account-login-method,.settings-menu-row,.family-event-row,.family-view-all,.family-tabs button,.family-month-grid button)) {
   background: var(--ui-control);
 }
+.routine-time > b {
+  display: block;
+  margin-block-end: 5px;
+  font-size: 13px;
+}
+.timepair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+  gap: 10px;
+}
+.timepair > label {
+  min-inline-size: 0;
+}
+.timepair input[type="time"] {
+  display: block;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding-inline: 8px;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.timepair input[type="time"]::-webkit-date-and-time-value {
+  min-width: 0;
+  margin: 0;
+  text-align: start;
+}
+.timepair input[type="time"]::-webkit-datetime-edit,
+.timepair input[type="time"]::-webkit-calendar-picker-indicator {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
 .primary {
   min-height: var(--ui-target);
   border-radius: var(--ui-control-radius);

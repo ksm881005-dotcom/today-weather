@@ -1,0 +1,174 @@
+:root {
+  --ui-target: 44px;
+  --ui-icon: 24px;
+  --ui-close-icon: 18px;
+  --ui-card-radius: 24px;
+  --ui-control-radius: 12px;
+  --ui-group-radius: 16px;
+  --ui-tab-radius: 14px;
+  --ui-card-padding: 21px;
+  --ui-dialog-padding: 20px;
+  --ui-card-gap: 12px;
+  --ui-divider: #d5e5f238;
+  --ui-border: #d1e7ff32;
+  --ui-control: #172f4b87;
+  --ui-control-hover: #dbeaff22;
+  --ui-focus: #bddaff;
+  --ui-primary: #376b9a;
+  --ui-tab-selected: #cee5ff37;
+  --ui-highlight: linear-gradient(145deg, #a9cbfa18, transparent 66%);
+  --ui-lift: 0 18px 48px #06121e44;
+}
+
+.ui-icons {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+#content section, #settings-panel {
+  border-radius: var(--ui-card-radius);
+  --card-title-rule: var(--ui-divider);
+}
+#content section {
+  padding: var(--ui-card-padding);
+  margin-block: var(--ui-card-gap);
+}
+
+#content .hero, .app-dialog, #settings-panel {
+  background: var(--ui-highlight), var(--sky-glass-strong);
+  color: var(--sky-text);
+  border: 1px solid var(--ui-border);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.app-dialog {
+  width: min(450px, calc(100% - 28px));
+  max-height: calc(100% - 40px);
+  padding: var(--ui-dialog-padding);
+  border-radius: var(--ui-card-radius);
+  overflow: auto;
+  overscroll-behavior: contain;
+  box-shadow: var(--ui-lift);
+  color-scheme: dark;
+}
+.app-dialog.dialog-compact {
+  width: min(360px, calc(100% - 28px));
+  padding: 0;
+}
+.app-dialog::backdrop {
+  background: rgb(5 19 35 / .26);
+}
+.app-dialog [tabindex="-1"]:focus { outline: none; }
+
+.app-dialog .family-dialog-head, #settings-panel > .family-dialog-head {
+  min-height: var(--ui-target);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.app-dialog .family-dialog-head > h2, #settings-panel > .family-dialog-head > h2,
+.app-dialog .gps-dialog-content > h2 {
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.35;
+  font-weight: 700;
+}
+
+.app-dialog :is(small, .muted, .family-empty), #settings-panel :is(small, .muted) {
+  color: var(--sky-muted);
+}
+.app-dialog :is(.note, .air-grid > div, .gps-dialog-guide, .install-step-icon),
+.app-dialog .backup-actions button, .app-dialog .backup-actions #backup-export,
+:is(.app-dialog, #settings-panel) .settings-menu {
+  background: var(--ui-control);
+  color: var(--sky-text);
+  border-color: var(--ui-border);
+}
+.app-dialog .backup-actions button { border-radius: var(--ui-control-radius); }
+:is(.app-dialog, #settings-panel) .settings-menu { border-radius: var(--ui-group-radius); }
+:is(.app-dialog, #settings-panel) .settings-menu-icon { background: var(--ui-control-hover); color: var(--sky-accent); }
+:is(.app-dialog, #settings-panel) .settings-menu-chevron,
+.app-dialog :is(.family-view-all, .family-calendar-buttons button, .hour-next-day),
+.app-dialog .hour.current-hour > small:first-child { color: var(--sky-accent); }
+
+:is(.app-dialog, #settings-panel) button:where(:not(.primary,.close-control,.account-login-method,.settings-menu-row,.family-event-row,.family-view-all,.family-tabs button,.family-month-grid button)) {
+  color: var(--sky-text);
+  border-radius: var(--ui-control-radius);
+}
+:is(.app-dialog, #settings-panel) :where(button:not(.primary,.close-control,.account-login-method,.settings-menu-row,.family-event-row,.family-view-all,.family-tabs button,.family-month-grid button),
+  input:not([type="checkbox"],[type="file"],[type="range"],[type="color"],[type="hidden"]), select, textarea) {
+  min-height: var(--ui-target);
+}
+:is(.app-dialog, #settings-panel) :is(input:not([type="checkbox"],[type="file"],[type="range"],[type="color"],[type="hidden"]),select,textarea) {
+  color-scheme: dark;
+  color: var(--sky-text);
+  background: var(--ui-control);
+  border-color: var(--ui-border);
+  border-radius: var(--ui-control-radius);
+  font-size: 16px;
+}
+:is(.app-dialog, #settings-panel) button:where(:not(.primary,.close-control,.account-login-method,.settings-menu-row,.family-event-row,.family-view-all,.family-tabs button,.family-month-grid button)) {
+  background: var(--ui-control);
+}
+.primary {
+  min-height: var(--ui-target);
+  border-radius: var(--ui-control-radius);
+  background: var(--ui-primary) !important;
+}
+:is(main,.app-dialog) button:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: -2px;
+}
+:is(main,.app-dialog) button:disabled { cursor: default; }
+
+button.close-control, .family-dialog-head button.close-control,
+.settings-subpage .family-dialog-head button.close-control {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 var(--ui-target);
+  width: var(--ui-target);
+  height: var(--ui-target);
+  min-width: var(--ui-target);
+  min-height: var(--ui-target);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  box-shadow: none;
+  border-radius: 8px;
+}
+button.close-control svg {
+  width: var(--ui-close-icon);
+  height: var(--ui-close-icon);
+}
+:is(main,.app-dialog) button.close-control:focus-visible { outline: none; }
+button.close-control:focus-visible svg {
+  stroke-width: 2.7;
+  filter: drop-shadow(0 0 3px var(--ui-focus));
+}
+main > header .toolbar button { height: var(--ui-target); }
+main > header .toolbar button > svg { width: var(--ui-icon); height: var(--ui-icon); }
+
+:is(main,.app-dialog) .family-tabs {
+  background: var(--sky-glass);
+  color: var(--sky-text);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-group-radius);
+}
+:is(main,.app-dialog) .family-tabs button {
+  min-height: var(--ui-target);
+  border-radius: var(--ui-tab-radius);
+  background: transparent;
+}
+:is(main,.app-dialog) .family-tabs button[aria-selected="true"] {
+  background: var(--ui-tab-selected);
+  color: var(--sky-text);
+  box-shadow: none;
+}
+/* The compact month grid uses its own cell dimensions and selected-day treatment. */
+.app-dialog .family-month-grid button { min-height: 0; }
+.app-dialog .family-month-grid button.selected-date { background: var(--ui-primary); color: white; }
+
+.app-dialog :is(.install-step-icon,.gps-dialog-content > svg) { color: var(--sky-accent); }

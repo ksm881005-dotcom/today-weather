@@ -172,3 +172,48 @@ main > header .toolbar button > svg { width: var(--ui-icon); height: var(--ui-ic
 .app-dialog .family-month-grid button.selected-date { background: var(--ui-primary); color: white; }
 
 .app-dialog :is(.install-step-icon,.gps-dialog-content > svg) { color: var(--sky-accent); }
+
+/* The app handles the downward pull at the top of the home screen. */
+html {
+  overscroll-behavior-y: none;
+}
+#pull-refresh-feedback {
+  position: fixed;
+  z-index: 5;
+  inset-block-start: env(safe-area-inset-top, 0px);
+  inset-inline-start: 50%;
+  display: grid;
+  place-items: center;
+  width: var(--ui-target);
+  height: var(--ui-target);
+  border: 1px solid var(--ui-border);
+  border-radius: 50%;
+  background: var(--sky-glass-strong);
+  color: var(--sky-text);
+  box-shadow: var(--ui-lift);
+  transform: translate(-50%, calc(var(--pull-offset, 0px) - 36px));
+  pointer-events: none;
+}
+#pull-refresh-feedback[hidden],
+#pull-refresh-feedback .pull-spinner,
+#pull-refresh-feedback[data-state="refreshing"] .pull-arrow {
+  display: none;
+}
+#pull-refresh-feedback svg {
+  width: var(--ui-close-icon);
+  height: var(--ui-close-icon);
+}
+#pull-refresh-feedback[data-state="ready"] .pull-arrow {
+  transform: rotate(180deg);
+  transform-origin: center;
+}
+#pull-refresh-feedback[data-state="refreshing"] .pull-spinner {
+  display: block;
+  transform-origin: center;
+  animation: toolbar-spin 1s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  #pull-refresh-feedback[data-state="refreshing"] .pull-spinner {
+    animation: none;
+  }
+}

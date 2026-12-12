@@ -178,13 +178,13 @@ html {
   overscroll-behavior-y: none;
 }
 
-.child-preparation {
+.family-preparation {
   margin: var(--ui-card-gap) 0 0;
   border-block-start: 1px solid var(--ui-divider);
   font-size: 1.0625rem;
   line-height: 1.45;
 }
-.child-preparation > div {
+.family-preparation > div {
   display: grid;
   grid-template-columns: minmax(0, 5rem) minmax(0, 1fr);
   gap: var(--ui-card-gap);
@@ -192,17 +192,37 @@ html {
   align-items: baseline;
   overflow-wrap: anywhere;
 }
-.child-preparation > div + div {
+.family-preparation > div + div {
   border-block-start: 1px solid var(--ui-divider);
 }
-.child-preparation > div:last-child {
+.family-preparation > div:last-child {
   padding-block-end: 0;
 }
-.child-preparation dt {
+.family-preparation dt {
   font-size: 1.125rem;
   font-weight: 700;
 }
-.child-preparation dd {
+.family-preparation dd {
   margin: 0;
   font-weight: 600;
+}
+
+.preparation-common {
+  margin: 0 0 8px;
+  font-size: .875rem;
+  font-weight: 650;
+}
+.family-preparation [data-prep-name] {
+  text-decoration: underline;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: .875rem;
+  font-weight: 650;
+}
+.preparation-option {
+  display: block;
+  margin-block-start: 4px;
+  font-size: .875rem;
 }

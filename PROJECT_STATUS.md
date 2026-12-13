@@ -7,7 +7,7 @@
 
 ## 최신 작업 기록
 
-- 2026-12-13, Codex Cloud에서 오늘 화면에 정류장 등록, 노선별 두 대의 도착 예측과 갱신 시각을 표시하는 버스 카드를 추가했다. 정류장·노선은 기기에 저장한다. Cloudflare Pages 서버 경로는 경기도 공식 조회를 사용한다. 실시간 운영은 [정류소 조회](https://www.data.go.kr/data/15080666/openapi.do)와 [버스도착정보 조회](https://www.data.go.kr/data/15080346/openapi.do) 승인 후 Pages Production·Preview에 암호화된 `GBIS_SERVICE_KEY`를 설정하고 새 배포에서 확인한다. 모바일 Chromium과 서버 함수는 가상 응답으로 검증했다.
+- 2026-12-13, Codex Cloud에서 오늘 화면에 정류장 등록, 노선별 두 대의 도착 예측과 갱신 시각을 표시하는 버스 카드를 추가했다. 정류장·노선은 기기에 저장한다. Cloudflare Pages 서버 경로는 경기도 공식 조회를 사용한다. 실시간 운영은 [정류소 조회](https://www.data.go.kr/data/15080666/openapi.do)와 [버스도착정보 조회](https://www.data.go.kr/data/15080346/openapi.do) 승인 후 Pages Production·Preview에 암호화된 `GBIS_SERVICE_KEY`를 설정하고 새 배포에서 확인한다. 모바일 Chromium과 서버 함수는 가상 응답으로 검증했다. 공개판 PR #45를 시험판 이력에 통합했다.
 
 - 2026-12-12, Codex Cloud에서 네 명 모두의 준비물에 들어 있는 항목만 공통에 한 번 표시하고 각 개인 줄에는 추가 항목만 표시하도록 수정했다. 마스크는 각 구성원의 이동 시간대 또는 출발지 낮 대기질로 판단한다. 두 배포판의 320px 모바일 Chromium에서 오늘·내일, 공통 없음과 개인별 예외를 확인했다. 공개판 PR #44를 시험판 이력에 통합했다.
 

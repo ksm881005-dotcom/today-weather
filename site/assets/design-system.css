@@ -346,3 +346,38 @@ main:has(#day-switch [data-preview="1"][aria-selected="true"]) > #bus-card {
 .bus-route-choices button { padding: 4px 9px; }
 #bus-stop-form [data-bus-route-status] { margin: 0; }
 #bus-stop-form [data-bus-route-status]:empty { display: none; }
+
+#bus-map-search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: end;
+  margin-block-end: 10px;
+}
+#bus-map-search input { box-sizing: border-box; min-width: 0; width: 100%; }
+#bus-map-canvas {
+  height: clamp(12rem, 38dvh, 21rem);
+  isolation: isolate;
+  border-radius: var(--ui-control-radius);
+  background: var(--ui-control);
+  color: #172f4b;
+}
+#bus-map-canvas .leaflet-control-attribution,
+#bus-map-canvas .leaflet-control-zoom a { color: #172f4b; }
+.bus-map-pin {
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 3px solid white;
+  background: #1263a1;
+  box-shadow: 0 2px 5px #172f4b99;
+}
+.bus-map-pin:focus-visible { outline: 3px solid #163054; }
+.bus-map-actions {
+  display: flex;
+  gap: 8px;
+  margin-block-start: 10px;
+}
+.bus-map-actions button { flex: 1; }
+#bus-map-status:empty, #bus-map-results:empty { display: none; }
+#bus-map-results { display: grid; gap: 6px; margin-block-top: 10px; }
+#bus-map-results button { text-align: start; }

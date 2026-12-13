@@ -368,6 +368,7 @@ main>header .toolbar button:focus-visible{outline:2px solid #bddaff;outline-offs
     <fieldset data-bus-stop-setting="home">
       <legend>출근 · 집 앞</legend>
       <label>경기도 정류장 번호<input data-bus-station inputmode="numeric" maxlength="5"></label>
+      <button type="button" data-bus-open-map aria-haspopup="dialog" aria-controls="bus-stop-map">지도에서 정류장 선택</button>
       <label>출근할 때 타는 버스 번호 (선택)<input data-bus-routes placeholder="예 10, 20A" maxlength="64"></label>
       <button type="button" data-bus-load-routes>이 정류장의 버스 찾기</button>
       <div class="bus-route-choices" data-bus-route-choices role="group" aria-label="정류장 버스 선택"></div>
@@ -376,6 +377,7 @@ main>header .toolbar button:focus-visible{outline:2px solid #bddaff;outline-offs
     <fieldset data-bus-stop-setting="front">
       <legend>퇴근 · 역 정문 쪽</legend>
       <label>경기도 정류장 번호<input data-bus-station inputmode="numeric" maxlength="5"></label>
+      <button type="button" data-bus-open-map aria-haspopup="dialog" aria-controls="bus-stop-map">지도에서 정류장 선택</button>
       <label>집으로 가는 버스 번호 (선택)<input data-bus-routes placeholder="예 10, 20A" maxlength="64"></label>
       <button type="button" data-bus-load-routes>이 정류장의 버스 찾기</button>
       <div class="bus-route-choices" data-bus-route-choices role="group" aria-label="정류장 버스 선택"></div>
@@ -384,6 +386,7 @@ main>header .toolbar button:focus-visible{outline:2px solid #bddaff;outline-offs
     <fieldset data-bus-stop-setting="back">
       <legend>퇴근 · 역 후문 쪽</legend>
       <label>경기도 정류장 번호<input data-bus-station inputmode="numeric" maxlength="5"></label>
+      <button type="button" data-bus-open-map aria-haspopup="dialog" aria-controls="bus-stop-map">지도에서 정류장 선택</button>
       <label>집으로 가는 버스 번호 (선택)<input data-bus-routes placeholder="예 10, 20A" maxlength="64"></label>
       <button type="button" data-bus-load-routes>이 정류장의 버스 찾기</button>
       <div class="bus-route-choices" data-bus-route-choices role="group" aria-label="정류장 버스 선택"></div>
@@ -392,6 +395,24 @@ main>header .toolbar button:focus-visible{outline:2px solid #bddaff;outline-offs
     <p id="bus-form-status" role="status"></p>
     <button class="primary" type="submit">저장</button>
   </form>
+</dialog><dialog id="bus-stop-map" class="app-dialog family-dialog" aria-labelledby="bus-map-title">
+  <div class="family-dialog-head">
+    <h2 id="bus-map-title">지도에서 정류장 선택</h2>
+    <button type="button" class="close-control" data-cal-close="bus-stop-map" aria-label="닫기">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><use href="#ui-icon-close"/></svg>
+    </button>
+  </div>
+  <form id="bus-map-search">
+    <label>정류장 이름 또는 번호<input id="bus-map-query" maxlength="40" required></label>
+    <button type="submit">검색</button>
+  </form>
+  <div id="bus-map-canvas" aria-label="정류장 지도"></div>
+  <div class="bus-map-actions">
+    <button id="bus-map-nearby" type="button" disabled>이 주변 정류장</button>
+    <button id="bus-map-locate" type="button" disabled>내 위치</button>
+  </div>
+  <p id="bus-map-status" role="status"></p>
+  <div id="bus-map-results" role="group" aria-label="검색된 정류장"></div>
 </dialog><dialog id="family-location-dialog" class="app-dialog family-dialog" aria-labelledby="fl-title"><div class="family-dialog-head"><h2 id="fl-title">우리 가족 위치</h2><button type="button" id="fl-close" data-cal-close="family-location-dialog" aria-label="닫기" class="close-control"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><use href="#ui-icon-close"/></svg></button></div><p class="muted">이 기기의 위치와 안심존을 확인합니다.</p><label>이 기기의 사용자<select id="fl-person"><option value="">선택해 주세요</option><option value="0">아빠</option><option value="1">엄마</option><option value="2">첫째</option><option value="3">둘째</option></select></label><div id="fl-controls" hidden><label class="fl-toggle"><span>내 위치 기록</span><input id="fl-enabled" type="checkbox" role="switch"></label><button type="button" id="fl-refresh">현재 위치 갱신</button><p id="fl-status" role="status" class="muted"></p><div id="fl-position"></div><div class="settings-menu modal-entry"><button type="button" class="settings-menu-row" data-open-dialog="location-map" aria-haspopup="dialog" aria-controls="location-map"><span class="settings-menu-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15m6-12v15"/></svg></span><span>지도 및 안심존</span><svg class="settings-menu-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><use href="#ui-icon-chevron"/></svg></button></div><div class="settings-menu modal-entry"><button type="button" class="settings-menu-row" data-open-dialog="location-history" aria-haspopup="dialog" aria-controls="location-history" id="fl-history"><span class="settings-menu-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v5l3 2M3.5 11A8.5 8.5 0 1 1 5 18m-2-12v5h5"/></svg></span><span>이 기기의 이동 기록</span><svg class="settings-menu-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><use href="#ui-icon-chevron"/></svg></button></div></div><div class="settings-menu modal-entry"><button type="button" class="settings-menu-row" data-open-dialog="location-safety" aria-haspopup="dialog" aria-controls="location-safety"><span class="settings-menu-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s7-3 7-11V6l-7-3-7 3v5c0 8 7 11 7 11z M12 8v6m-3-3h6"/></svg></span><span>가족 안전 기능</span><svg class="settings-menu-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><use href="#ui-icon-chevron"/></svg></button></div></dialog><dialog id="weather-details" class="app-dialog family-dialog settings-subpage" aria-labelledby="weather-details-title">
   <div class="family-dialog-head"><h2 id="weather-details-title">날씨 자세히</h2><button type="button" data-cal-close="weather-details" aria-label="닫기" class="close-control"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><use href="#ui-icon-close"/></svg></button></div>
   <div id="weather-detail-body" class="weather-detail-body"></div>
@@ -1718,4 +1739,4 @@ $('backup-export').onclick=()=>{
 };
 $('backup-import').onclick=()=>$('backup-file').click();
 $('backup-file').onchange=async e=>{let file=e.target.files?.[0];if(!file)return;try{if(file.size>4000000)throw Error('백업 파일 크기 초과');let b=JSON.parse(await file.text());if(b?.format!=='today-weather-backup'||b.version!==1||!b.data||typeof b.data!=='object'||Array.isArray(b.data))throw Error('지원하지 않는 백업 형식');const isLegacyMarker=([key,value])=>typeof value==='boolean'&&/^tw-(?:dance-migrated|family-seed|birthdays-seed|birthday-|night-work|nail)-?/.test(key);let entries=Object.entries(b.data).filter(entry=>!isLegacyMarker(entry));if(!entries.length||entries.some(([k,v])=>!backupKeys.includes(k)||!validBackup(k,v)))throw Error('백업 데이터 형식이 올바르지 않습니다');if(!confirm('백업에 포함된 항목을 현재 기기 데이터에 덮어씁니다. 먼저 현재 데이터를 백업했는지 확인하세요. 복원할까요?'))return;let previous=entries.map(([k])=>[k,localStorage.getItem(k)]);try{for(const [k,v] of entries)localStorage.setItem(k,JSON.stringify(mergeLegacyBackup(k,v)))}catch(err){for(const [k,v] of previous){try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}}throw Error('복원 저장 실패 · 기존 백업을 보관하세요')}$('backup-status').textContent='복원 완료 · 앱을 다시 불러옵니다';location.reload()}catch(err){$('backup-status').textContent=err.message||'복원 실패'}finally{e.target.value=''}};
-</script><script src="assets/bus-arrivals.js" defer></script></body></html>
+</script><script src="assets/bus-stop-map.js" defer></script><script src="assets/bus-arrivals.js" defer></script></body></html>

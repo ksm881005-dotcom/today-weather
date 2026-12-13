@@ -239,6 +239,14 @@
     const load = group.querySelector('[data-bus-load-routes]');
     const status = group.querySelector('[data-bus-route-status]');
     stationField.addEventListener('input', () => clearRouteChoices(group));
+    group.querySelector('[data-bus-open-map]').addEventListener('click', () => {
+      openBusStopMap(stationField.value.trim(), stop => {
+        if (stationField.value.trim() !== stop.code) routesField.value = '';
+        stationField.value = stop.code;
+        clearRouteChoices(group);
+        load.click();
+      });
+    });
     routesField.addEventListener('input', () => {
       const selected = parseRoutes(routesField.value).map(normalizeRoute);
       for (const button of group.querySelectorAll('[data-bus-route-choices] button')) {

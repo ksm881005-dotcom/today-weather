@@ -5,12 +5,13 @@
   const dialog = byId('bus-stop-dialog');
   const configure = byId('bus-configure');
   const refresh = byId('bus-refresh');
+  const memberButtons = [...card.querySelectorAll('[data-bus-member]')];
   const modeButtons = [...card.querySelectorAll('[data-bus-mode]')];
   const panels = byId('bus-stop-panels');
   const panelTemplate = byId('bus-stop-template');
   const emptyMessage = byId('bus-empty');
   const settingsGroups = [...form.querySelectorAll('[data-bus-stop-setting]')];
-  const key = 'tw-bus-commute-v2';
+  const key = 'tw-bus-family-v3';
   const seoulTime = { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
   const timeForMode = new Intl.DateTimeFormat('en-GB', seoulTime);
   const clock = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', hour: 'numeric', minute: '2-digit' });
@@ -22,24 +23,55 @@
   const validRoutes = value => Array.isArray(value) && value.length <= 5 &&
     value.every(route => typeof route === 'string' && /^[0-9A-Z가-힣-]{1,12}$/.test(route));
 
-  function readConfig() {
-    const fallback = { outboundAt: '06:00', inboundAt: '16:00', stops: {} };
-    try {
-      const saved = JSON.parse(localStorage.getItem(key));
-      if (validTime(saved?.outboundAt) && validTime(saved?.inboundAt) && saved.outboundAt !== saved.inboundAt) {
-        const stops = Object.fromEntries(Object.keys(labels).flatMap(id => {
-          const stop = saved.stops?.[id];
-          return validStation(stop?.station) && validRoutes(stop.routes) ? [[id, stop]] : [];
-        }));
-        return { outboundAt: saved.outboundAt, inboundAt: saved.inboundAt, stops };
-      }
-      const previous = JSON.parse(localStorage.getItem('tw-bus-stop-v1'));
-      if (validStation(previous?.station) && validRoutes(previous.routes)) fallback.stops.home = previous;
-    } catch {}
-    return fallback;
+  const defaultConfig = () => ({ outboundAt: '06:00', inboundAt: '16:00', stops: {} });
+
+  function validConfig(saved) {
+    if (!validTime(saved?.outboundAt) || !validTime(saved?.inboundAt) || saved.outboundAt === saved.inboundAt) return null;
+    const stops = Object.fromEntries(Object.keys(labels).flatMap(id => {
+      const stop = saved.stops?.[id];
+      return validStation(stop?.station) && validRoutes(stop.routes) ? [[id, stop]] : [];
+    }));
+    return { outboundAt: saved.outboundAt, inboundAt: saved.inboundAt, stops };
   }
 
-  let config = readConfig();
+  function readFamily() {
+    const defaults = memberButtons.map(defaultConfig);
+    try {
+      const savedFamily = JSON.parse(localStorage.getItem(key));
+      if (Array.isArray(savedFamily?.members)) {
+        return {
+          member: [0, 1, 2, 3].includes(savedFamily.member) ? savedFamily.member : 0,
+          members: defaults.map((fallback, i) => validConfig(savedFamily.members[i]) ?? fallback)
+        };
+      }
+      const prior = validConfig(JSON.parse(localStorage.getItem('tw-bus-commute-v2')));
+      const previous = JSON.parse(localStorage.getItem('tw-bus-stop-v1'));
+      if (prior) defaults[0] = prior;
+      else if (validStation(previous?.station) && validRoutes(previous.routes)) defaults[0].stops.home = previous;
+    } catch {}
+    return { member: 0, members: defaults };
+  }
+
+  function memberName(index) {
+    const custom = profiles[index]?.prepName;
+    return typeof custom === 'string' && custom.trim() ? custom.trim().slice(0, 20) : names[index];
+  }
+
+  function persistFamily(updated) {
+    try {
+      localStorage.setItem(key, JSON.stringify(updated));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function parseRoutes(value) {
+    return [...new Set(value.toUpperCase().split(/[,\s]+/).filter(Boolean))];
+  }
+
+  let family = readFamily();
+  let config = family.members[family.member];
   let selectedMode = 'auto';
   let displayedMode;
   let displayedStops = [];
@@ -64,6 +96,10 @@
   }
 
   function renderView() {
+    for (const [index, button] of memberButtons.entries()) {
+      button.textContent = memberName(index);
+      button.setAttribute('aria-pressed', String(index === family.member));
+    }
     const mode = selectedMode === 'auto' ? autoMode() : selectedMode;
     for (const button of modeButtons) button.setAttribute('aria-pressed', String(button.dataset.busMode === selectedMode));
     byId('bus-auto-direction').textContent = selectedMode === 'auto' ?
@@ -163,7 +199,89 @@
     }
   }
 
+  const routeRequests = new Map();
+
+  function clearRouteChoices(group) {
+    routeRequests.get(group)?.abort();
+    routeRequests.delete(group);
+    group.querySelector('[data-bus-route-choices]').replaceChildren();
+    group.querySelector('[data-bus-route-status]').textContent = '';
+    group.querySelector('[data-bus-load-routes]').disabled = false;
+  }
+
+  function showRouteChoices(group, routes) {
+    const choices = group.querySelector('[data-bus-route-choices]');
+    const field = group.querySelector('[data-bus-routes]');
+    const chosen = parseRoutes(field.value).map(normalizeRoute);
+    choices.replaceChildren(...routes.map(route => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = route;
+      button.setAttribute('aria-pressed', String(chosen.includes(normalizeRoute(route))));
+      button.addEventListener('click', () => {
+        const current = parseRoutes(field.value);
+        const match = current.find(value => normalizeRoute(value) === normalizeRoute(route));
+        if (!match && current.length >= 5) {
+          group.querySelector('[data-bus-route-status]').textContent = '버스는 최대 다섯 개까지 선택할 수 있어요.';
+          return;
+        }
+        field.value = (match ? current.filter(value => value !== match) : [...current, route]).join(', ');
+        button.setAttribute('aria-pressed', String(!match));
+        group.querySelector('[data-bus-route-status]').textContent = '';
+      });
+      return button;
+    }));
+  }
+
+  for (const group of settingsGroups) {
+    const stationField = group.querySelector('[data-bus-station]');
+    const routesField = group.querySelector('[data-bus-routes]');
+    const load = group.querySelector('[data-bus-load-routes]');
+    const status = group.querySelector('[data-bus-route-status]');
+    stationField.addEventListener('input', () => clearRouteChoices(group));
+    routesField.addEventListener('input', () => {
+      const selected = parseRoutes(routesField.value).map(normalizeRoute);
+      for (const button of group.querySelectorAll('[data-bus-route-choices] button')) {
+        button.setAttribute('aria-pressed', String(selected.includes(normalizeRoute(button.textContent))));
+      }
+    });
+    load.addEventListener('click', async () => {
+      clearRouteChoices(group);
+      const station = stationField.value.trim();
+      if (!validStation(station)) {
+        status.textContent = '정류장 번호 5자리를 먼저 입력해 주세요.';
+        return;
+      }
+      const request = new AbortController();
+      routeRequests.set(group, request);
+      load.disabled = true;
+      status.textContent = '노선 조회 중…';
+      try {
+        const signal = AbortSignal.any([request.signal, AbortSignal.timeout(15000)]);
+        const response = await fetch('/api/bus-arrivals?view=routes&station=' + station, { signal });
+        const data = await response.json();
+        if (routeRequests.get(group) !== request) return;
+        if (response.ok) {
+          showRouteChoices(group, data.routes);
+          status.textContent = data.routes.length ? '' : '이 정류장에 등록된 노선이 없어요.';
+        } else {
+          status.textContent = data.error === 'STATION_NOT_FOUND' ? '정류장 번호를 확인해 주세요.' :
+            '노선 목록을 불러오지 못했어요. 번호를 직접 입력할 수 있어요.';
+        }
+      } catch {
+        if (routeRequests.get(group) === request) status.textContent = '노선 목록을 불러오지 못했어요.';
+      } finally {
+        if (routeRequests.get(group) === request) {
+          routeRequests.delete(group);
+          load.disabled = false;
+        }
+      }
+    });
+  }
+  dialog.addEventListener('close', () => settingsGroups.forEach(clearRouteChoices));
+
   configure.addEventListener('click', () => {
+    byId('bus-stop-title').textContent = memberName(family.member) + ' 버스 설정';
     byId('bus-outbound-at').value = config.outboundAt;
     byId('bus-inbound-at').value = config.inboundAt;
     for (const group of settingsGroups) {
@@ -187,7 +305,7 @@
     for (const group of settingsGroups) {
       const id = group.dataset.busStopSetting;
       const station = group.querySelector('[data-bus-station]').value.trim();
-      const routes = [...new Set(group.querySelector('[data-bus-routes]').value.toUpperCase().split(/[,\s]+/).filter(Boolean))];
+      const routes = parseRoutes(group.querySelector('[data-bus-routes]').value);
       if (!station && !routes.length) continue;
       if (!validStation(station) || !validRoutes(routes)) {
         status.textContent = labels[id] + ' 정류장 번호 5자리와 버스 번호를 최대 다섯 개 입력해 주세요.';
@@ -195,20 +313,30 @@
       }
       stops[id] = { station, routes };
     }
-    try {
-      const updated = { outboundAt, inboundAt, stops };
-      localStorage.setItem(key, JSON.stringify(updated));
-      config = updated;
-    } catch {
+    const updated = { outboundAt, inboundAt, stops };
+    const next = { member: family.member, members: family.members.map((current, index) => index === family.member ? updated : current) };
+    if (!persistFamily(next)) {
       status.textContent = '정류장 설정을 이 기기에 저장하지 못했어요.';
       return;
     }
+    family = next;
+    config = updated;
     displayedMode = null;
     dialog.close();
     renderView();
     update();
   });
 
+  for (const [index, button] of memberButtons.entries()) button.addEventListener('click', () => {
+    if (family.member === index) return;
+    family = { ...family, member: index };
+    persistFamily(family);
+    config = family.members[index];
+    selectedMode = 'auto';
+    displayedMode = null;
+    renderView();
+    update();
+  });
   for (const button of modeButtons) button.addEventListener('click', () => {
     selectedMode = button.dataset.busMode;
     renderView();

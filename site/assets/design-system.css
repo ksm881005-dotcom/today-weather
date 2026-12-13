@@ -311,7 +311,8 @@ main:has(#day-switch [data-preview="1"][aria-selected="true"]) > #bus-card {
 .bus-stop-details a { color: var(--sky-accent); }
 #bus-stop-form { display: grid; gap: 12px; }
 
-.bus-modes button[aria-pressed="true"] {
+:is(.bus-modes,.bus-members) button[aria-pressed="true"],
+#bus-stop-form [data-bus-route-choices] button[aria-pressed="true"] {
   background: var(--ui-tab-selected);
   font-weight: 700;
 }
@@ -338,3 +339,10 @@ main:has(#day-switch [data-preview="1"][aria-selected="true"]) > #bus-card {
   border-radius: var(--ui-control-radius);
 }
 #bus-stop-form legend { padding-inline: 5px; font-weight: 650; }
+
+.bus-members { margin-block-end: 8px; }
+.bus-members button { min-width: 0; overflow-wrap: anywhere; }
+.bus-route-choices:not(:empty) { display: flex; flex-wrap: wrap; gap: 6px; }
+.bus-route-choices button { padding: 4px 9px; }
+#bus-stop-form [data-bus-route-status] { margin: 0; }
+#bus-stop-form [data-bus-route-status]:empty { display: none; }

@@ -1,7 +1,8 @@
 const gbisBase = 'https://apis.data.go.kr/6410000/';
 const routes = {
   stations: 'busstationservice/v2/getBusStationListv2',
-  arrivals: 'busarrivalservice/v2/getBusArrivalListv2'
+  arrivals: 'busarrivalservice/v2/getBusArrivalListv2',
+  catalog: 'busstationservice/v2/getBusStationViaRouteListv2'
 };
 
 function json(data, status = 200, maxAge = 0) {
@@ -42,7 +43,8 @@ async function cached(request, context, kind, code, maxAge, load) {
 }
 
 async function busArrivals(request, env, context) {
-  const code = new URL(request.url).searchParams.get('station');
+  const query = new URL(request.url).searchParams;
+  const code = query.get('station');
   if (!/^\d{5}$/.test(code ?? '')) return json({ error: 'INVALID_STATION' }, 400);
   const secret = env.GBIS_SERVICE_KEY?.trim();
   if (!secret) return json({ error: 'NOT_CONFIGURED' }, 503);
@@ -54,6 +56,17 @@ async function busArrivals(request, env, context) {
       return station ? { id: String(station.stationId), name: station.stationName, code } : null;
     });
     if (!stop) return json({ error: 'STATION_NOT_FOUND' }, 404);
+
+    if (query.get('view') === 'routes') {
+      const catalog = await cached(request, context, 'catalog', code, 600, async () => {
+        const rows = await gbis('catalog', secret, { stationId: stop.id }, 'busRouteList');
+        const names = rows.map(row => String(row.routeName ?? '').trim().toUpperCase())
+          .filter(name => /^[0-9A-Z가-힣-]{1,12}$/.test(name));
+        return { stop: { name: stop.name, code }, routes: [...new Set(names)] };
+      });
+      return json(catalog);
+    }
+
 
     const snapshot = await cached(request, context, 'snapshot', code, 20, async () => {
       const rows = await gbis('arrivals', secret, { stationId: stop.id }, 'busArrivalList');

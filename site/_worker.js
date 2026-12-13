@@ -1,6 +1,7 @@
 const gbisBase = 'https://apis.data.go.kr/6410000/';
 const routes = {
   stations: 'busstationservice/v2/getBusStationListv2',
+  nearby: 'busstationservice/v2/getBusStationAroundListv2',
   arrivals: 'busarrivalservice/v2/getBusArrivalListv2',
   catalog: 'busstationservice/v2/getBusStationViaRouteListv2'
 };
@@ -42,14 +43,46 @@ async function cached(request, context, kind, code, maxAge, load) {
   return value;
 }
 
+function mappedStops(rows) {
+  const stops = new Map();
+  for (const row of rows) {
+    const code = String(row.mobileNo ?? '');
+    const name = String(row.stationName ?? '').trim();
+    const lat = Number(row.y), lon = Number(row.x);
+    if (!/^\d{5}$/.test(code) || !name || !Number.isFinite(lat) || !Number.isFinite(lon) ||
+        !lat || !lon || Math.abs(lat) > 90 || Math.abs(lon) > 180) continue;
+    stops.set(code, { code, name, lat, lon });
+  }
+  return [...stops.values()].slice(0, 40);
+}
+
+async function mapStops(request, query, secret, context) {
+  if (query.get('view') === 'nearby') {
+    const lat = Number(query.get('lat')), lon = Number(query.get('lon'));
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || !lat || !lon ||
+        Math.abs(lat) > 90 || Math.abs(lon) > 180) return json({ error: 'INVALID_LOCATION' }, 400);
+    const x = lon.toFixed(3), y = lat.toFixed(3);
+    const stops = await cached(request, context, 'nearby', y + ',' + x, 3600, async () =>
+      mappedStops(await gbis('nearby', secret, { x, y }, 'busStationAroundList')));
+    return json({ stops });
+  }
+  const keyword = (query.get('q') ?? '').trim();
+  if (!/^[가-힣\p{L}\p{N} .()·-]{2,40}$/u.test(keyword)) return json({ error: 'INVALID_SEARCH' }, 400);
+  const stops = await cached(request, context, 'search', keyword, 3600, async () =>
+    mappedStops(await gbis('stations', secret, { keyword }, 'busStationList')));
+  return json({ stops });
+}
+
 async function busArrivals(request, env, context) {
   const query = new URL(request.url).searchParams;
   const code = query.get('station');
-  if (!/^\d{5}$/.test(code ?? '')) return json({ error: 'INVALID_STATION' }, 400);
+  const mapView = ['nearby', 'search'].includes(query.get('view'));
+  if (!mapView && !/^\d{5}$/.test(code ?? '')) return json({ error: 'INVALID_STATION' }, 400);
   const secret = env.GBIS_SERVICE_KEY?.trim();
   if (!secret) return json({ error: 'NOT_CONFIGURED' }, 503);
 
   try {
+    if (mapView) return await mapStops(request, query, secret, context);
     const stop = await cached(request, context, 'station', code, 86400, async () => {
       const matches = await gbis('stations', secret, { keyword: code }, 'busStationList');
       const station = matches.find(row => String(row.mobileNo) === code);

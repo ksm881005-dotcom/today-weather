@@ -260,3 +260,55 @@ html {
   margin-block-start: 4px;
   font-size: .875rem;
 }
+
+#bus-card {
+  margin-block: var(--ui-card-gap);
+  padding: var(--ui-card-padding);
+  border-radius: var(--ui-card-radius);
+  background: var(--ui-highlight), var(--sky-glass-strong);
+  color: var(--sky-text);
+  border: 1px solid var(--ui-border);
+}
+#content[hidden] + #bus-card,
+main:has(#day-switch [data-preview="1"][aria-selected="true"]) > #bus-card {
+  display: none;
+}
+#bus-card :is(p, ul, time):empty,
+#bus-card [hidden],
+#bus-form-status:empty { display: none; }
+#bus-stop-summary {
+  margin: 0 0 8px;
+  font-weight: 650;
+}
+#bus-arrival-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#bus-arrival-list li {
+  display: grid;
+  grid-template-columns: minmax(2.6rem, auto) minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 8px;
+  padding-block: 10px;
+  border-block-end: 1px solid var(--ui-divider);
+  overflow-wrap: anywhere;
+}
+#bus-arrival-list small, #bus-updated, #bus-status { color: var(--sky-muted); }
+.bus-arrival-minutes { font-weight: 700; text-align: end; }
+.bus-actions { display: flex; align-items: center; gap: 6px; }
+#bus-configure, #bus-refresh {
+  padding: 0 4px;
+  min-height: var(--ui-target);
+  background: none;
+  color: var(--sky-accent);
+}
+#bus-updated { margin-inline-start: auto; font-size: .8rem; }
+#bus-refresh { margin-inline-start: auto; min-width: var(--ui-target); }
+#bus-updated:not(:empty) + #bus-refresh { margin-inline-start: 0; }
+#bus-refresh:disabled svg { animation: toolbar-spin 1.2s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  #bus-refresh:disabled svg { animation: none; }
+}
+#bus-map { color: var(--sky-accent); font-size: .85rem; }
+#bus-stop-form { display: grid; gap: 12px; }

@@ -309,17 +309,32 @@ main>header .toolbar button:focus-visible{outline:2px solid #bddaff;outline-offs
 </svg>
 <main><header><div class="header-top"><h1>오늘 어때</h1><div class="toolbar"><button id="header-calendar" type="button" aria-label="가족 캘린더" title="가족 캘린더"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 4h1m3 0h1m3 0h1m-9 3h1m3 0h1"/></svg></button><button id="header-location" type="button" aria-label="가족 위치" title="가족 위치" aria-haspopup="dialog" aria-controls="family-location-dialog"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></svg></button><select id="mode" hidden aria-label="자동 일정"><option value="auto">자동 일정</option></select><button id="refresh" type="button" aria-label="날씨 새로고침" title="날씨 새로고침"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ui-icon-refresh"/></svg></button><button id="settings" type="button" aria-label="설정" title="설정" aria-controls="settings-panel" aria-expanded="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.1a2 2 0 0 1-1-1.72v-.51a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div><div id="date" class="muted"></div></header><div class="switch"><span id="dayLabel" class="muted"></span></div><div id="status" class="status" role="status">최신 날씨를 불러오는 중…</div><nav id="day-switch" class="family-tabs day-switch" aria-label="날씨 날짜"><button type="button" data-preview="0" aria-selected="true">오늘</button><button type="button" data-preview="1" aria-selected="false">내일</button></nav><div id="reminder-notice" class="note" role="status" hidden></div><div id="content"></div><section id="bus-card" aria-labelledby="bus-card-title">
   <h2 id="bus-card-title">버스 도착</h2>
-  <p id="bus-stop-summary"></p>
-  <ul id="bus-arrival-list"></ul>
-  <p id="bus-status" role="status"></p>
+  <div class="family-tabs bus-modes" role="group" aria-label="버스 이동 방향">
+    <button type="button" data-bus-mode="auto" aria-pressed="true">자동</button>
+    <button type="button" data-bus-mode="outbound" aria-pressed="false">출근</button>
+    <button type="button" data-bus-mode="inbound" aria-pressed="false">퇴근</button>
+  </div>
+  <p id="bus-auto-direction"></p>
+  <div id="bus-stop-panels"></div>
+  <p id="bus-empty"></p>
   <div class="bus-actions">
     <button id="bus-configure" type="button" aria-haspopup="dialog" aria-controls="bus-stop-dialog">정류장 등록</button>
-    <time id="bus-updated"></time>
     <button id="bus-refresh" type="button" aria-label="버스 도착 정보 새로고침" hidden>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ui-icon-refresh"/></svg>
     </button>
   </div>
-  <a id="bus-map" target="_blank" rel="noopener noreferrer" hidden>지도에서 정류장 보기</a>
+  <template id="bus-stop-template">
+    <div class="bus-stop-panel">
+      <h3></h3>
+      <p class="bus-stop-summary"></p>
+      <ul class="bus-arrival-list"></ul>
+      <p class="bus-status" role="status"></p>
+      <div class="bus-stop-details">
+        <a target="_blank" rel="noopener noreferrer">지도에서 보기</a>
+        <time></time>
+      </div>
+    </div>
+  </template>
 </section><section id="settings-panel" hidden><div class="family-dialog-head"><h2>설정</h2><button type="button" id="close-settings" class="close-control" aria-label="설정 닫기"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><use href="#ui-icon-close"/></svg></button></div>
 <nav class="settings-menu settings-shortcuts" aria-label="알림 및 데이터 설정">
   <button class="settings-menu-row" type="button" id="settings-notifications" data-open-dialog="notification-settings" aria-haspopup="dialog" aria-controls="notification-settings">
@@ -340,8 +355,25 @@ main>header .toolbar button:focus-visible{outline:2px solid #bddaff;outline-offs
     </button>
   </div>
   <form id="bus-stop-form">
-    <label>경기도 정류장 번호<input id="bus-station" inputmode="numeric" maxlength="5" required></label>
-    <label>보고 싶은 버스 번호 (선택)<input id="bus-routes" placeholder="예 10, 20A" maxlength="64"></label>
+    <div class="timepair">
+      <label>출근 화면으로 전환<input id="bus-outbound-at" type="time" required></label>
+      <label>퇴근 화면으로 전환<input id="bus-inbound-at" type="time" required></label>
+    </div>
+    <fieldset data-bus-stop-setting="home">
+      <legend>출근 · 집 앞</legend>
+      <label>경기도 정류장 번호<input data-bus-station inputmode="numeric" maxlength="5"></label>
+      <label>출근할 때 타는 버스 번호 (선택)<input data-bus-routes placeholder="예 10, 20A" maxlength="64"></label>
+    </fieldset>
+    <fieldset data-bus-stop-setting="front">
+      <legend>퇴근 · 역 정문 쪽</legend>
+      <label>경기도 정류장 번호<input data-bus-station inputmode="numeric" maxlength="5"></label>
+      <label>집으로 가는 버스 번호 (선택)<input data-bus-routes placeholder="예 10, 20A" maxlength="64"></label>
+    </fieldset>
+    <fieldset data-bus-stop-setting="back">
+      <legend>퇴근 · 역 후문 쪽</legend>
+      <label>경기도 정류장 번호<input data-bus-station inputmode="numeric" maxlength="5"></label>
+      <label>집으로 가는 버스 번호 (선택)<input data-bus-routes placeholder="예 10, 20A" maxlength="64"></label>
+    </fieldset>
     <p id="bus-form-status" role="status"></p>
     <button class="primary" type="submit">저장</button>
   </form>

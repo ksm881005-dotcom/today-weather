@@ -276,16 +276,16 @@ main:has(#day-switch [data-preview="1"][aria-selected="true"]) > #bus-card {
 #bus-card :is(p, ul, time):empty,
 #bus-card [hidden],
 #bus-form-status:empty { display: none; }
-#bus-stop-summary {
+.bus-stop-summary {
   margin: 0 0 8px;
   font-weight: 650;
 }
-#bus-arrival-list {
+.bus-arrival-list {
   margin: 0;
   padding: 0;
   list-style: none;
 }
-#bus-arrival-list li {
+.bus-arrival-list li {
   display: grid;
   grid-template-columns: minmax(2.6rem, auto) minmax(0, 1fr) auto;
   align-items: baseline;
@@ -294,7 +294,7 @@ main:has(#day-switch [data-preview="1"][aria-selected="true"]) > #bus-card {
   border-block-end: 1px solid var(--ui-divider);
   overflow-wrap: anywhere;
 }
-#bus-arrival-list small, #bus-updated, #bus-status { color: var(--sky-muted); }
+.bus-arrival-list small, .bus-stop-details time, .bus-status, #bus-auto-direction, #bus-empty { color: var(--sky-muted); }
 .bus-arrival-minutes { font-weight: 700; text-align: end; }
 .bus-actions { display: flex; align-items: center; gap: 6px; }
 #bus-configure, #bus-refresh {
@@ -303,12 +303,38 @@ main:has(#day-switch [data-preview="1"][aria-selected="true"]) > #bus-card {
   background: none;
   color: var(--sky-accent);
 }
-#bus-updated { margin-inline-start: auto; font-size: .8rem; }
 #bus-refresh { margin-inline-start: auto; min-width: var(--ui-target); }
-#bus-updated:not(:empty) + #bus-refresh { margin-inline-start: 0; }
 #bus-refresh:disabled svg { animation: toolbar-spin 1.2s linear infinite; }
 @media (prefers-reduced-motion: reduce) {
   #bus-refresh:disabled svg { animation: none; }
 }
-#bus-map { color: var(--sky-accent); font-size: .85rem; }
+.bus-stop-details a { color: var(--sky-accent); }
 #bus-stop-form { display: grid; gap: 12px; }
+
+.bus-modes button[aria-pressed="true"] {
+  background: var(--ui-tab-selected);
+  font-weight: 700;
+}
+#bus-auto-direction { margin: 8px 0; font-size: .85rem; }
+.bus-stop-panel + .bus-stop-panel {
+  margin-block-start: 10px;
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--ui-divider);
+}
+.bus-stop-panel h3 { margin: 0 0 4px; font-size: .85rem; }
+.bus-stop-details {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: .85rem;
+}
+#bus-stop-form fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 10px;
+  display: grid;
+  gap: 8px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-control-radius);
+}
+#bus-stop-form legend { padding-inline: 5px; font-weight: 650; }

@@ -14,6 +14,7 @@
   const visibleMemberFields = [...form.querySelectorAll('[name="bus-visible-member"]')];
   const defaultVisibleMembers = [0, 1];
   const key = 'tw-bus-family-v3';
+  const visibilityVersion = 1;
   const seoulTime = { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
   const timeForMode = new Intl.DateTimeFormat('en-GB', seoulTime);
   const clock = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', hour: 'numeric', minute: '2-digit' });
@@ -41,7 +42,7 @@
     try {
       const savedFamily = JSON.parse(localStorage.getItem(key));
       if (Array.isArray(savedFamily?.members)) {
-        const storedVisible = Array.isArray(savedFamily.visibleMembers) ?
+        const storedVisible = savedFamily.visibilityVersion === visibilityVersion && Array.isArray(savedFamily.visibleMembers) ?
           names.map((_, i) => i).filter(i => savedFamily.visibleMembers.includes(i)) : [];
         const visibleMembers = storedVisible.length ? storedVisible : defaultVisibleMembers;
         return {
@@ -65,7 +66,7 @@
 
   function persistFamily(updated) {
     try {
-      localStorage.setItem(key, JSON.stringify(updated));
+      localStorage.setItem(key, JSON.stringify({ ...updated, visibilityVersion }));
       return true;
     } catch {
       return false;

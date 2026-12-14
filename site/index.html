@@ -1406,7 +1406,7 @@ function winterPreparation(feel,windyFeel){
   return [
     feel<=0?'장갑':'',
     feel<=0||windyFeel<=5?'방한 모자나 귀마개':'',
-    feel<=-3||windyFeel<=5?'목도리나 넥워머':'',
+    feel<=-3||windyFeel<=5?'목도리 or 넥워머':'',
     feel<=-7?'내복':'',
     feel<=-7?'핫팩 고려':''
   ].filter(Boolean);

@@ -31,6 +31,14 @@ html[data-edge-background="on"] body {
   box-sizing: border-box;
   padding: var(--edge-top) var(--edge-right) var(--edge-bottom) var(--edge-left);
 }
+html[data-edge-background="on"] main::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(to left, var(--sky-low) 2px, transparent clamp(48px, 14vw, 112px));
+}
 html[data-edge-background="on"] .app-dialog {
   inset: var(--edge-top) var(--edge-right) var(--edge-bottom) var(--edge-left);
   max-width: calc(100% - var(--edge-left) - var(--edge-right) - 28px);

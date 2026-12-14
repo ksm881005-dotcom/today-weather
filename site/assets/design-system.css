@@ -35,15 +35,15 @@ html[data-edge-background="on"] body {
   padding: var(--edge-top) var(--edge-right) var(--edge-bottom) var(--edge-left);
 }
 html[data-edge-background="on"] body::before,
-html[data-edge-background="on"] body::after,
-html[data-edge-background="on"] main::before {
+html[data-edge-background="on"] body::after {
   bottom: auto;
   height: var(--edge-sky-height);
 }
-html[data-edge-background="on"] main::before {
+html[data-edge-background="on"]:not([data-duo-full-width="on"]) main::before {
   content: "";
   position: fixed;
   inset: 0 0 auto;
+  height: var(--edge-sky-height);
   z-index: -1;
   pointer-events: none;
   background:
@@ -59,6 +59,8 @@ html[data-edge-background="on"] .app-dialog {
 }
 
 html[data-duo-full-width="on"] {
+  /* Keep painting under the toolbar without making the content taller. */
+  --edge-sky-height: calc(100lvh + 120px);
   --edge-right: max(env(safe-area-inset-right, 0px), var(--duo-bar-width));
   overflow-x: hidden;
 }
@@ -67,8 +69,7 @@ html[data-duo-full-width="on"] body {
   min-width: var(--duo-background-width);
 }
 html[data-duo-full-width="on"] body::before,
-html[data-duo-full-width="on"] body::after,
-html[data-duo-full-width="on"] main::before {
+html[data-duo-full-width="on"] body::after {
   left: 0;
   right: auto;
   width: var(--duo-background-width);

@@ -46,7 +46,9 @@
         root.dataset.duoFullWidth = 'on';
         root.style.setProperty('--duo-background-width', fullWidth + 'px');
         root.style.setProperty('--duo-bar-width', barWidth + 'px');
-        viewport.content = 'width=' + fullWidth + ',initial-scale=1,viewport-fit=cover,shrink-to-fit=no';
+        // Supply height as well so Safari does not grow the layout in proportion to width.
+        viewport.content = 'width=' + fullWidth + ',height=' + Math.ceil(window.innerHeight)
+          + ',initial-scale=1,minimum-scale=1,viewport-fit=cover,shrink-to-fit=no';
       } else if (fullWidth) {
         fullWidth = 0;
         delete root.dataset.duoFullWidth;
@@ -369,7 +371,7 @@ main>header .toolbar button:focus-visible{outline:2px solid #bddaff;outline-offs
 .settings-shortcuts .settings-menu-icon svg{width:17px;height:17px}
 .settings-shortcuts #settings-backup{border-inline-start:1px solid #91a7bc40}
 #weather-details{border:1px solid #d1e7ff32;box-shadow:0 18px 48px #06121e44}
-</style><link rel="stylesheet" href="assets/design-system.css?v=duo-stable-sky"></head><body>
+</style><link rel="stylesheet" href="assets/design-system.css?v=duo-continuous-sky"></head><body>
 <svg class="ui-icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
   <symbol id="ui-icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
   <symbol id="ui-icon-refresh" viewBox="0 0 24 24">

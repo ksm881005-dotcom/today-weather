@@ -11,6 +11,8 @@
   const panelTemplate = byId('bus-stop-template');
   const emptyMessage = byId('bus-empty');
   const settingsGroups = [...form.querySelectorAll('[data-bus-stop-setting]')];
+  const visibleMemberFields = [...form.querySelectorAll('[name="bus-visible-member"]')];
+  const defaultVisibleMembers = [0, 1];
   const key = 'tw-bus-family-v3';
   const seoulTime = { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
   const timeForMode = new Intl.DateTimeFormat('en-GB', seoulTime);
@@ -35,13 +37,17 @@
   }
 
   function readFamily() {
-    const defaults = memberButtons.map(defaultConfig);
+    const defaults = names.map(defaultConfig);
     try {
       const savedFamily = JSON.parse(localStorage.getItem(key));
       if (Array.isArray(savedFamily?.members)) {
+        const storedVisible = Array.isArray(savedFamily.visibleMembers) ?
+          names.map((_, i) => i).filter(i => savedFamily.visibleMembers.includes(i)) : [];
+        const visibleMembers = storedVisible.length ? storedVisible : defaultVisibleMembers;
         return {
-          member: [0, 1, 2, 3].includes(savedFamily.member) ? savedFamily.member : 0,
-          members: defaults.map((fallback, i) => validConfig(savedFamily.members[i]) ?? fallback)
+          member: visibleMembers.includes(savedFamily.member) ? savedFamily.member : visibleMembers[0],
+          members: defaults.map((fallback, i) => validConfig(savedFamily.members[i]) ?? fallback),
+          visibleMembers
         };
       }
       const prior = validConfig(JSON.parse(localStorage.getItem('tw-bus-commute-v2')));
@@ -49,12 +55,12 @@
       if (prior) defaults[0] = prior;
       else if (validStation(previous?.station) && validRoutes(previous.routes)) defaults[0].stops.home = previous;
     } catch {}
-    return { member: 0, members: defaults };
+    return { member: 0, members: defaults, visibleMembers: defaultVisibleMembers };
   }
 
   function memberName(index) {
-    const custom = profiles[index]?.prepName;
-    return typeof custom === 'string' && custom.trim() ? custom.trim().slice(0, 20) : names[index];
+    const name = profiles[index]?.prepName;
+    return index >= 2 && typeof name === 'string' && name.trim() ? name.trim().slice(0, 20) : names[index];
   }
 
   function persistFamily(updated) {
@@ -97,6 +103,7 @@
 
   function renderView() {
     for (const [index, button] of memberButtons.entries()) {
+      button.hidden = !family.visibleMembers.includes(index);
       button.textContent = memberName(index);
       button.setAttribute('aria-pressed', String(index === family.member));
     }
@@ -290,6 +297,10 @@
 
   configure.addEventListener('click', () => {
     byId('bus-stop-title').textContent = memberName(family.member) + ' 버스 설정';
+    for (const [index, input] of visibleMemberFields.entries()) {
+      input.checked = family.visibleMembers.includes(index);
+      input.nextElementSibling.textContent = memberName(index);
+    }
     byId('bus-outbound-at').value = config.outboundAt;
     byId('bus-inbound-at').value = config.inboundAt;
     for (const group of settingsGroups) {
@@ -303,6 +314,11 @@
   form.addEventListener('submit', event => {
     event.preventDefault();
     const status = byId('bus-form-status');
+    const visibleMembers = visibleMemberFields.filter(input => input.checked).map(input => Number(input.value));
+    if (!visibleMembers.length) {
+      status.textContent = '카드에 표시할 가족을 한 명 이상 선택해 주세요.';
+      return;
+    }
     const outboundAt = byId('bus-outbound-at').value;
     const inboundAt = byId('bus-inbound-at').value;
     if (!validTime(outboundAt) || !validTime(inboundAt) || outboundAt === inboundAt) {
@@ -322,13 +338,16 @@
       stops[id] = { station, routes };
     }
     const updated = { outboundAt, inboundAt, stops };
-    const next = { member: family.member, members: family.members.map((current, index) => index === family.member ? updated : current) };
+    const member = visibleMembers.includes(family.member) ? family.member : visibleMembers[0];
+    const members = family.members.map((current, index) => index === family.member ? updated : current);
+    const next = { member, members, visibleMembers };
     if (!persistFamily(next)) {
       status.textContent = '정류장 설정을 이 기기에 저장하지 못했어요.';
       return;
     }
+    if (member !== family.member) selectedMode = 'auto';
     family = next;
-    config = updated;
+    config = family.members[member];
     displayedMode = null;
     dialog.close();
     renderView();
@@ -336,7 +355,7 @@
   });
 
   for (const [index, button] of memberButtons.entries()) button.addEventListener('click', () => {
-    if (family.member === index) return;
+    if (family.member === index || !family.visibleMembers.includes(index)) return;
     family = { ...family, member: index };
     persistFamily(family);
     config = family.members[index];

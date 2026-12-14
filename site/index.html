@@ -312,8 +312,8 @@ main>header .toolbar button:focus-visible{outline:2px solid #bddaff;outline-offs
   <div class="family-tabs bus-members" role="group" aria-label="버스 이용 가족">
     <button type="button" data-bus-member="0" aria-pressed="true">아빠</button>
     <button type="button" data-bus-member="1" aria-pressed="false">엄마</button>
-    <button type="button" data-bus-member="2" aria-pressed="false">첫째</button>
-    <button type="button" data-bus-member="3" aria-pressed="false">둘째</button>
+    <button type="button" data-bus-member="2" aria-pressed="false" hidden>첫째</button>
+    <button type="button" data-bus-member="3" aria-pressed="false" hidden>둘째</button>
   </div>
   <div class="family-tabs bus-modes" role="group" aria-label="버스 이동 방향">
     <button type="button" data-bus-mode="auto" aria-pressed="true">자동</button>
@@ -391,6 +391,13 @@ main>header .toolbar button:focus-visible{outline:2px solid #bddaff;outline-offs
       <button type="button" data-bus-load-routes>이 정류장의 버스 찾기</button>
       <div class="bus-route-choices" data-bus-route-choices role="group" aria-label="정류장 버스 선택"></div>
       <p class="muted" data-bus-route-status role="status"></p>
+    </fieldset>
+    <fieldset id="bus-visible-members">
+      <legend>카드에 표시할 가족</legend>
+      <label><input type="checkbox" name="bus-visible-member" value="0"><span>아빠</span></label>
+      <label><input type="checkbox" name="bus-visible-member" value="1"><span>엄마</span></label>
+      <label><input type="checkbox" name="bus-visible-member" value="2"><span>첫째</span></label>
+      <label><input type="checkbox" name="bus-visible-member" value="3"><span>둘째</span></label>
     </fieldset>
     <p id="bus-form-status" role="status"></p>
     <button class="primary" type="submit">저장</button>

@@ -280,14 +280,16 @@ body::before{
 body::after{
   background:url("assets/weather/sky-clouds.webp") 52% 0 / max(100vw,720px) auto no-repeat;
   opacity:var(--sky-cloud-alpha);
-  -webkit-mask-image:linear-gradient(#000 7%,rgb(0 0 0 / .62) 42%,transparent 87%);
-  mask-image:linear-gradient(#000 7%,rgb(0 0 0 / .62) 42%,transparent 87%)
+  /* Fade within the 720 × 475 cloud texture so its bottom edge stays invisible. */
+  --sky-cloud-mask:100% min(100%,max(475px,65.97vw));
+  -webkit-mask:linear-gradient(#000 7%,rgb(0 0 0 / .62) 42%,transparent 87%) top / var(--sky-cloud-mask) no-repeat;
+  mask:linear-gradient(#000 7%,rgb(0 0 0 / .62) 42%,transparent 87%) top / var(--sky-cloud-mask) no-repeat
 }
 html[data-sky-light="night"] body::after{filter:brightness(.52)}
 html[data-sky-light="night"][data-sky-kind="clear"] body::after{
   background-image:radial-gradient(1px 1px at 10% 13%,#e1edff 65%,transparent),radial-gradient(1px 1px at 78% 12%,#e1edff 70%,transparent),
     radial-gradient(1px 1px at 91% 23%,#e1edff 72%,transparent),radial-gradient(1px 1px at 26% 40%,#e1edff 68%,transparent);
-  background-size:auto;opacity:.62;filter:none
+  --sky-cloud-mask:100% 100%;background-size:auto;opacity:.62;filter:none
 }
 main{position:relative;z-index:1}
 main>header{color:var(--sky-text)}

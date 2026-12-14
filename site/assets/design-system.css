@@ -45,6 +45,22 @@ html[data-edge-background="on"] .app-dialog {
   max-height: calc(100% - var(--edge-top) - var(--edge-bottom) - 40px);
 }
 
+html[data-duo-full-width="on"] {
+  --edge-right: max(env(safe-area-inset-right, 0px), var(--duo-bar-width));
+  overflow-x: hidden;
+}
+html[data-duo-full-width="on"] body {
+  width: var(--duo-background-width);
+  min-width: var(--duo-background-width);
+}
+html[data-duo-full-width="on"] body::before,
+html[data-duo-full-width="on"] body::after {
+  left: 0;
+  right: auto;
+  width: var(--duo-background-width);
+}
+html[data-duo-full-width="on"] main::before { content: none; }
+
 .ui-icons {
   position: absolute;
   width: 0;

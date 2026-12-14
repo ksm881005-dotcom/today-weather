@@ -20,6 +20,23 @@
   --ui-lift: 0 18px 48px #06121e44;
 }
 
+/* Opt in per device to paint the sky beneath iOS safe areas. */
+html[data-edge-background="on"] {
+  --edge-top: env(safe-area-inset-top, 0px);
+  --edge-right: env(safe-area-inset-right, 0px);
+  --edge-bottom: env(safe-area-inset-bottom, 0px);
+  --edge-left: env(safe-area-inset-left, 0px);
+}
+html[data-edge-background="on"] body {
+  box-sizing: border-box;
+  padding: var(--edge-top) var(--edge-right) var(--edge-bottom) var(--edge-left);
+}
+html[data-edge-background="on"] .app-dialog {
+  inset: var(--edge-top) var(--edge-right) var(--edge-bottom) var(--edge-left);
+  max-width: calc(100% - var(--edge-left) - var(--edge-right) - 28px);
+  max-height: calc(100% - var(--edge-top) - var(--edge-bottom) - 40px);
+}
+
 .ui-icons {
   position: absolute;
   width: 0;

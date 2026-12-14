@@ -340,8 +340,9 @@ main:has(#day-switch [data-preview="1"][aria-selected="true"]) > #bus-card {
 }
 #bus-stop-form legend { padding-inline: 5px; font-weight: 650; }
 
-.bus-members { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-block-end: 8px; }
-.bus-members button { min-width: 0; overflow-wrap: anywhere; }
+.bus-members { display: flex; margin-block-end: 8px; }
+.bus-members button { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#bus-visible-members label { display: flex; align-items: center; min-height: var(--ui-target); }
 .bus-route-choices:not(:empty) { display: flex; flex-wrap: wrap; gap: 6px; }
 .bus-route-choices button { padding: 4px 9px; }
 #bus-stop-form [data-bus-route-status] { margin: 0; }

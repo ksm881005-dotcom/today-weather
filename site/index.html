@@ -14,8 +14,54 @@
     }
   } catch {}
   if (!enabled) return;
-  document.documentElement.dataset.edgeBackground = 'on';
-  document.querySelector('meta[name="viewport"]').content += ',viewport-fit=cover';
+  const root = document.documentElement;
+  const viewport = document.querySelector('meta[name="viewport"]');
+  viewport.content += ',viewport-fit=cover';
+  const standardViewport = viewport.content;
+  root.dataset.edgeBackground = 'on';
+
+  // Safari 27.1 gives the Duo about 382px on the outer display or 385px in
+  // Split View, with around 84px occupied by the vertical controls.
+  if (/iPhone/.test(navigator.userAgent)) {
+    const barWidth = 84;
+    let fullWidth = 0;
+    let measuredScreen = 0;
+    let frame;
+
+    function fitDuoBackground() {
+      const screenWidth = Math.round(screen.width);
+      const layoutWidth = root.clientWidth;
+      const visibleWidth = Math.round(window.visualViewport?.width ?? layoutWidth);
+      const contentWidth = Math.min(layoutWidth, visibleWidth);
+      const portrait = matchMedia('(orientation: portrait)').matches;
+      const duoDisplay = [382, 385, 466, 669, 951].some(width => Math.abs(screenWidth - width) <= 2);
+
+      // Changing the viewport itself fires resize. Keep the width until the
+      // display changes or the app actually gains a wider content area.
+      if (fullWidth && portrait && screenWidth === measuredScreen && Math.max(layoutWidth, visibleWidth) <= fullWidth) return;
+
+      if (portrait && duoDisplay && contentWidth >= 379 && contentWidth <= 388) {
+        fullWidth = contentWidth + barWidth;
+        measuredScreen = screenWidth;
+        root.dataset.duoFullWidth = 'on';
+        root.style.setProperty('--duo-background-width', fullWidth + 'px');
+        root.style.setProperty('--duo-bar-width', barWidth + 'px');
+        viewport.content = 'width=' + fullWidth + ',initial-scale=1,viewport-fit=cover,shrink-to-fit=no';
+      } else if (fullWidth) {
+        fullWidth = 0;
+        delete root.dataset.duoFullWidth;
+        root.style.removeProperty('--duo-background-width');
+        root.style.removeProperty('--duo-bar-width');
+        viewport.content = standardViewport;
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', fitDuoBackground, { once: true });
+    window.addEventListener('resize', () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(fitDuoBackground);
+    });
+  }
   const statusBar = document.createElement('meta');
   statusBar.name = 'apple-mobile-web-app-status-bar-style';
   statusBar.content = 'black-translucent';
@@ -347,7 +393,7 @@ main>header .toolbar button:focus-visible{outline:2px solid #bddaff;outline-offs
 .settings-shortcuts #settings-backup{border-inline-start:1px solid #91a7bc40}
 .settings-shortcuts #settings-refresh{grid-column:1 / -1;border-bottom:1px solid #91a7bc40}
 #weather-details{border:1px solid #d1e7ff32;box-shadow:0 18px 48px #06121e44}
-</style><link rel="stylesheet" href="assets/design-system.css?v=edge-blend"></head><body>
+</style><link rel="stylesheet" href="assets/design-system.css?v=duo-full-width"></head><body>
 <svg class="ui-icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
   <symbol id="ui-icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
   <symbol id="ui-icon-refresh" viewBox="0 0 24 24">

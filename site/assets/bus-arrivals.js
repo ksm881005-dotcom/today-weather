@@ -35,12 +35,12 @@
   }
 
   function readFamily() {
-    const defaults = memberButtons.map(defaultConfig);
+    const defaults = names.map(defaultConfig);
     try {
       const savedFamily = JSON.parse(localStorage.getItem(key));
       if (Array.isArray(savedFamily?.members)) {
         return {
-          member: [0, 1, 2, 3].includes(savedFamily.member) ? savedFamily.member : 0,
+          member: [0, 1].includes(savedFamily.member) ? savedFamily.member : 0,
           members: defaults.map((fallback, i) => validConfig(savedFamily.members[i]) ?? fallback)
         };
       }
@@ -50,11 +50,6 @@
       else if (validStation(previous?.station) && validRoutes(previous.routes)) defaults[0].stops.home = previous;
     } catch {}
     return { member: 0, members: defaults };
-  }
-
-  function memberName(index) {
-    const custom = profiles[index]?.prepName;
-    return typeof custom === 'string' && custom.trim() ? custom.trim().slice(0, 20) : names[index];
   }
 
   function persistFamily(updated) {
@@ -97,7 +92,6 @@
 
   function renderView() {
     for (const [index, button] of memberButtons.entries()) {
-      button.textContent = memberName(index);
       button.setAttribute('aria-pressed', String(index === family.member));
     }
     const mode = selectedMode === 'auto' ? autoMode() : selectedMode;
@@ -289,7 +283,7 @@
   dialog.addEventListener('close', () => settingsGroups.forEach(clearRouteChoices));
 
   configure.addEventListener('click', () => {
-    byId('bus-stop-title').textContent = memberName(family.member) + ' 버스 설정';
+    byId('bus-stop-title').textContent = names[family.member] + ' 버스 설정';
     byId('bus-outbound-at').value = config.outboundAt;
     byId('bus-inbound-at').value = config.inboundAt;
     for (const group of settingsGroups) {
